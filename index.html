@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#090c17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Christmas Star – Discover the Magic</title>
+
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,58 24,40 5,38 19,25 15,6 32,16 49,6 45,25 59,38 40,40' fill='%23f2c662'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" as="image" href="./assets/white-artwork.webp" />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Import map required by MindAR ES module integration with Three.js 0.160.0 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+        "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+      }
+    }
+  </script>
+</head>
+<body class="experience-body">
+  <!-- Ambient Starlight Backdrop (visible on welcome screen) -->
+  <div id="starfield-bg" class="starfield-bg" aria-hidden="true"></div>
+
+  <!-- SCENE 01: Minimal Premium Welcome Screen -->
+  <main id="welcome-screen" class="screen welcome-screen is-active" role="main">
+    <div class="welcome-card">
+      <div class="star-crest" aria-hidden="true">
+        <svg viewBox="0 0 120 120" class="star-crest-svg">
+          <defs>
+            <radialGradient id="crestGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff9db" stop-opacity="1" />
+              <stop offset="45%" stop-color="#f6cc68" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#d49b35" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="crestStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff8da" />
+              <stop offset="50%" stop-color="#f0c259" />
+              <stop offset="100%" stop-color="#d2952c" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" fill="url(#crestGlow)" opacity="0.45" />
+          <!-- Inverted 5-pointed star crest matching physical Christmas Star silhouette -->
+          <polygon
+            points="60,104 45.6,72.9 11.4,69.5 36.8,46.4 29.8,12.8 60,29.5 90.2,12.8 83.2,46.4 108.6,69.5 74.4,72.9"
+            fill="none"
+            stroke="url(#crestStroke)"
+            stroke-width="2.2"
+            stroke-linejoin="round"
+          />
+          <circle cx="60" cy="56" r="3" fill="#fff9e3" />
+        </svg>
+      </div>
+
+      <p class="eyebrow-label">Interactive Nativity Experience</p>
+      <h1 class="welcome-title">Discover the Magic</h1>
+      <p class="welcome-subtitle">Point your camera at the Christmas Star</p>
+
+      <div class="welcome-actions">
+        <button id="start-btn" class="primary-gold-btn" type="button">
+          <span class="btn-shimmer" aria-hidden="true"></span>
+          <span id="start-btn-label">Start Experience</span>
+        </button>
+        <p id="loading-status" class="loading-status is-hidden" role="status" aria-live="polite">
+          Preparing starlight experience…
+        </p>
+      </div>
+
+      <!-- Graceful Camera Permission / Compatibility Fallback -->
+      <section id="permission-error" class="permission-error is-hidden" role="alert">
+        <h2 class="error-title">Camera Access Needed</h2>
+        <p id="permission-error-text" class="error-message">
+          Please allow camera access in your browser settings so the Christmas Star can come to life.
+        </p>
+        <button id="retry-btn" class="secondary-gold-btn" type="button">Try Again</button>
+      </section>
+    </div>
+  </main>
+
+  <!-- SCENES 02–04: Full-screen WebAR Viewport -->
+  <div id="ar-container" class="ar-container is-hidden" aria-hidden="true"></div>
+
+  <!-- Subtle Scanning Instruction Overlay (hidden once artwork is recognised) -->
+  <div id="scanning-overlay" class="scanning-overlay is-hidden" aria-live="polite">
+    <div class="scan-reticle" aria-hidden="true">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+    </div>
+    <div class="scan-pill">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span id="scan-instruction-text">Point your camera at the Nativity scene inside the star</span>
+    </div>
+  </div>
+
+  <!-- Gentle tracking-lost prompt if user moves away mid-animation -->
+  <div id="tracking-lost-hint" class="tracking-lost-hint is-hidden" role="status" aria-live="polite">
+    Keep the Christmas Star gently in view
+  </div>
+
+  <!-- SCENE 05: Full-screen Golden-White Flash Transition Layer -->
+  <div id="flash-overlay" class="flash-overlay is-hidden" aria-hidden="true">
+    <div id="flash-core" class="flash-core"></div>
+  </div>
+
+  <!-- SCENES 06–07: Immersive 360-Degree Panoramic Viewer -->
+  <section
+    id="panorama-container"
+    class="panorama-container is-hidden"
+    aria-label="360-degree Nativity panorama"
+  >
+    <div id="panorama-canvas-host" class="panorama-canvas-host"></div>
+
+    <!-- Optional iOS Motion / Gyroscope Permission Pill -->
+    <button id="gyro-btn" class="gyro-pill is-hidden" type="button">
+      Enable 360° Motion
+    </button>
+
+    <!-- Minimal Bottom Hint (stays open indefinitely for 360° exploration) -->
+    <div id="panorama-hud" class="panorama-hud is-hidden">
+      <p id="panorama-hint" class="panorama-hint">
+        Move your phone or drag to look around · Pinch to zoom
+      </p>
+    </div>
+  </section>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local HTTPS certificates
+*.pem
+*.key
+*.crt

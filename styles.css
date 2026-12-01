@@ -1,0 +1,828 @@
+/* ==========================================================================
+   Christmas Star – WebAR Interactive Experience
+   Mobile-first cinematic gold & white aesthetic
+   ========================================================================== */
+
+:root {
+  --bg-midnight: #070a14;
+  --bg-deep: #0e1427;
+  --gold-light: #fff6d1;
+  --gold-mid: #f2c662;
+  --gold-rich: #c88a24;
+  --gold-border: rgba(242, 198, 98, 0.42);
+  --white-pure: #ffffff;
+  --white-soft: rgba(255, 252, 244, 0.86);
+  --white-muted: rgba(255, 249, 232, 0.64);
+  --glass-dark: rgba(10, 14, 28, 0.62);
+  --font-display: "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+  --font-ui: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-midnight);
+  color: var(--white-pure);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Ambient Starlight Backdrop
+   -------------------------------------------------------------------------- */
+.starfield-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(242, 198, 98, 0.16) 0%, transparent 52%),
+    radial-gradient(circle at 20% 78%, rgba(86, 118, 196, 0.14) 0%, transparent 48%),
+    radial-gradient(ellipse at center, var(--bg-deep) 0%, var(--bg-midnight) 78%);
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+.starfield-bg::before,
+.starfield-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 22%, rgba(255, 248, 220, 0.85), transparent),
+    radial-gradient(1px 1px at 31% 14%, rgba(242, 198, 98, 0.7), transparent),
+    radial-gradient(2px 2px at 78% 18%, rgba(255, 252, 235, 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 86% 42%, rgba(242, 198, 98, 0.65), transparent),
+    radial-gradient(1.4px 1.4px at 22% 66%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.8px 1.8px at 67% 74%, rgba(255, 240, 190, 0.75), transparent),
+    radial-gradient(1px 1px at 48% 88%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.3px 1.3px at 9% 84%, rgba(242, 198, 98, 0.65), transparent);
+  animation: starTwinkle 5.5s ease-in-out infinite alternate;
+}
+
+.starfield-bg::after {
+  transform: rotate(8deg) scale(1.06);
+  opacity: 0.65;
+  animation-duration: 7.5s;
+  animation-delay: -2.2s;
+}
+
+@keyframes starTwinkle {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SCENE 01 – Welcome Screen
+   -------------------------------------------------------------------------- */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    24px
+    max(28px, env(safe-area-inset-bottom));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome-screen.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.welcome-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 26px 32px;
+  border-radius: 28px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(19, 25, 48, 0.72) 0%, rgba(9, 13, 26, 0.86) 100%);
+  border: 1px solid rgba(242, 198, 98, 0.28);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 246, 209, 0.16);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: cardReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.star-crest {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.star-crest-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 18px rgba(242, 198, 98, 0.45));
+  animation: gentleFloat 4.8s ease-in-out infinite;
+}
+
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+.eyebrow-label {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-mid);
+  font-weight: 600;
+}
+
+.welcome-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 6.8vw, 2.45rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #ffffff 10%, var(--gold-light) 65%, var(--gold-mid) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome-subtitle {
+  margin: 0 0 30px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--white-soft);
+  font-weight: 400;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Primary Luminous Gold CTA Button */
+.primary-gold-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 224px;
+  padding: 15px 34px;
+  border: 1px solid rgba(255, 245, 205, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff3c4 0%, #f1c053 45%, #cf8d22 100%);
+  color: #1c1304;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow:
+    0 10px 30px rgba(242, 198, 98, 0.34),
+    0 0 24px rgba(242, 198, 98, 0.22);
+  transition: transform 0.22s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+}
+
+.primary-gold-btn:active {
+  transform: scale(0.97);
+}
+
+.primary-gold-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.btn-shimmer {
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 80%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 100%
+  );
+  animation: shimmerSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmerSweep {
+  0%,
+  45% {
+    left: -120%;
+  }
+  100% {
+    left: 160%;
+  }
+}
+
+.secondary-gold-btn {
+  padding: 11px 26px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-border);
+  background: rgba(242, 198, 98, 0.12);
+  color: var(--gold-light);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.secondary-gold-btn:active {
+  background: rgba(242, 198, 98, 0.24);
+}
+
+.loading-status {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--gold-light);
+  opacity: 0.88;
+}
+
+.permission-error {
+  margin-top: 22px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: rgba(255, 210, 140, 0.08);
+  border: 1px solid rgba(242, 198, 98, 0.28);
+}
+
+.error-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--gold-light);
+}
+
+.error-message {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--white-muted);
+}
+
+/* --------------------------------------------------------------------------
+   SCENES 02–04 – WebAR Container & Scanning Guide
+   -------------------------------------------------------------------------- */
+.ar-container {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000000;
+}
+
+.ar-container video,
+.ar-container canvas {
+  display: block;
+}
+
+.scanning-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding:
+    max(32px, env(safe-area-inset-top))
+    20px
+    max(36px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.scanning-overlay.is-fading {
+  opacity: 0;
+}
+
+.scan-reticle {
+  position: relative;
+  margin-top: auto;
+  margin-bottom: auto;
+  width: min(74vw, 310px);
+  aspect-ratio: 1.4 / 1;
+  opacity: 0.72;
+  animation: reticleBreath 2.8s ease-in-out infinite;
+}
+
+@keyframes reticleBreath {
+  0%,
+  100% {
+    transform: scale(0.985);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.015);
+    opacity: 0.88;
+  }
+}
+
+.scan-reticle .corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: var(--gold-light);
+  border-style: solid;
+  border-width: 0;
+  filter: drop-shadow(0 0 8px rgba(242, 198, 98, 0.55));
+}
+
+.scan-reticle .corner.tl {
+  top: 0;
+  left: 0;
+  border-top-width: 2.5px;
+  border-left-width: 2.5px;
+  border-top-left-radius: 10px;
+}
+
+.scan-reticle .corner.tr {
+  top: 0;
+  right: 0;
+  border-top-width: 2.5px;
+  border-right-width: 2.5px;
+  border-top-right-radius: 10px;
+}
+
+.scan-reticle .corner.bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 2.5px;
+  border-left-width: 2.5px;
+  border-bottom-left-radius: 10px;
+}
+
+.scan-reticle .corner.br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 2.5px;
+  border-right-width: 2.5px;
+  border-bottom-right-radius: 10px;
+}
+
+.scan-pill,
+.tracking-lost-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 90vw;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--glass-dark);
+  border: 1px solid rgba(242, 198, 98, 0.34);
+  color: var(--gold-light);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--gold-mid);
+  box-shadow: 0 0 10px var(--gold-mid);
+  animation: dotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+.tracking-lost-hint {
+  position: fixed;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  pointer-events: none;
+  animation: fadeInSoft 0.35s ease;
+}
+
+@keyframes fadeInSoft {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SCENE 05 – Full-Screen White Flash Transition
+   -------------------------------------------------------------------------- */
+.flash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  background-color: rgba(255, 255, 255, 0);
+  opacity: 1;
+  will-change: opacity, background-color;
+}
+
+.flash-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140vmax;
+  height: 140vmax;
+  transform: translate(-50%, -50%) scale(0.05);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #fffdf2 32%,
+    rgba(255, 232, 158, 0.9) 56%,
+    rgba(255, 210, 102, 0) 76%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* --------------------------------------------------------------------------
+   SCENES 06–07 – 360° Panorama Viewer & Redirect HUD
+   -------------------------------------------------------------------------- */
+.panorama-container {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  width: 100vw;
+  height: 100dvh;
+  background: #080b16;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.panorama-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.panorama-canvas-host:active {
+  cursor: grabbing;
+}
+
+.panorama-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gyro-pill {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: 18px;
+  z-index: 30;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 246, 209, 0.36);
+  background: rgba(9, 13, 26, 0.56);
+  color: var(--gold-light);
+  font-size: 0.8rem;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+
+.panorama-hud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding:
+    28px
+    20px
+    max(24px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(7, 10, 20, 0) 0%, rgba(7, 10, 20, 0.72) 100%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.panorama-hud.is-visible {
+  opacity: 1;
+}
+
+.panorama-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: var(--white-muted);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.6s ease;
+}
+
+.panorama-hint.is-faded {
+  opacity: 0.25;
+}
+
+/* --------------------------------------------------------------------------
+   Admin QR Code Generator Page (qr.html)
+   -------------------------------------------------------------------------- */
+.qr-body {
+  min-height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 50% 10%, rgba(242, 198, 98, 0.14) 0%, transparent 50%),
+    linear-gradient(180deg, #0b1021 0%, #070a14 100%);
+  color: var(--white-pure);
+  font-family: var(--font-ui);
+}
+
+.qr-page {
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 36px 20px 56px;
+}
+
+.qr-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.qr-header h1 {
+  margin: 8px 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.3rem);
+  font-weight: 500;
+  color: var(--gold-light);
+}
+
+.qr-header p {
+  margin: 0 auto;
+  max-width: 580px;
+  color: var(--white-muted);
+  line-height: 1.55;
+  font-size: 0.96rem;
+}
+
+.qr-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 780px) {
+  .qr-grid {
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+}
+
+.qr-panel {
+  padding: 26px;
+  border-radius: 24px;
+  background: rgba(16, 22, 42, 0.78);
+  border: 1px solid rgba(242, 198, 98, 0.24);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+}
+
+.qr-field {
+  margin-bottom: 18px;
+}
+
+.qr-field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--gold-light);
+}
+
+.qr-input {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(242, 198, 98, 0.3);
+  background: rgba(6, 9, 18, 0.85);
+  color: var(--white-pure);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qr-input:focus {
+  border-color: var(--gold-mid);
+  box-shadow: 0 0 0 3px rgba(242, 198, 98, 0.16);
+}
+
+.qr-hint-text {
+  margin: 7px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--white-muted);
+}
+
+.qr-status {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.qr-status.is-error {
+  background: rgba(255, 118, 118, 0.14);
+  border: 1px solid rgba(255, 136, 136, 0.35);
+  color: #ffd3d3;
+}
+
+.qr-status.is-success {
+  background: rgba(124, 214, 152, 0.12);
+  border: 1px solid rgba(124, 214, 152, 0.32);
+  color: #d6fbe2;
+}
+
+.qr-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.qr-btn-row .primary-gold-btn {
+  min-width: 0;
+  flex: 1 1 190px;
+}
+
+.qr-btn-row .secondary-gold-btn {
+  flex: 1 1 140px;
+}
+
+.qr-card-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.printable-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 28px 24px 26px;
+  border-radius: 22px;
+  background: #fffdf7;
+  color: #1f1708;
+  text-align: center;
+  border: 2px solid #d7a645;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+}
+
+.printable-card-kicker {
+  margin: 0 0 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9b6c16;
+  font-weight: 700;
+}
+
+.printable-card-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: #201706;
+}
+
+.printable-card-sub {
+  margin: 0 0 18px;
+  font-size: 0.85rem;
+  color: #5b4c2f;
+}
+
+.qr-code-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(190, 146, 56, 0.35);
+  min-width: 248px;
+  min-height: 248px;
+}
+
+.qr-code-box img,
+.qr-code-box canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.qr-placeholder-note {
+  font-size: 0.85rem;
+  color: #7c6d4e;
+  max-width: 190px;
+  line-height: 1.4;
+}
+
+.printable-card-url {
+  margin: 14px 0 0;
+  font-size: 0.74rem;
+  color: #7b6c4f;
+  word-break: break-all;
+}
+
+@media print {
+  body.qr-body {
+    background: #ffffff !important;
+  }
+  .qr-header,
+  .qr-controls-panel,
+  .qr-print-hide {
+    display: none !important;
+  }
+  .qr-page,
+  .qr-grid {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .qr-panel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .printable-card {
+    margin: 18mm auto !important;
+    box-shadow: none !important;
+  }
+}

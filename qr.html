@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070a14" />
+  <title>Christmas Star – Printable QR Code Generator</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,58 24,40 5,38 19,25 15,6 32,16 49,6 45,25 59,38 40,40' fill='%23f2c662'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- QRCode.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="qr-body">
+  <main class="qr-page">
+    <header class="qr-header">
+      <p class="eyebrow-label">Administrator Tool</p>
+      <h1>Christmas Card QR Code Generator</h1>
+      <p>
+        Enter the live HTTPS URL where your Christmas Star WebAR site is published, then download
+        the high-resolution PNG or print the greeting card directly.
+      </p>
+    </header>
+
+    <div class="qr-grid">
+      <section class="qr-panel qr-controls-panel" aria-label="QR Code Settings">
+        <form id="qr-form" novalidate>
+          <div class="qr-field">
+            <label for="ar-url-input">Published HTTPS WebAR URL</label>
+            <input
+              id="ar-url-input"
+              class="qr-input"
+              type="url"
+              placeholder="https://yourusername.github.io/christmas-star/"
+              autocomplete="url"
+              required
+            />
+            <p class="qr-hint-text">
+              Must be a public <strong>https://</strong> address (never localhost), because mobile
+              browsers require HTTPS for camera access.
+            </p>
+          </div>
+
+          <div class="qr-field">
+            <label for="card-title-input">Card Headline (for Print Preview)</label>
+            <input
+              id="card-title-input"
+              class="qr-input"
+              type="text"
+              value="Discover the Magic"
+              maxlength="48"
+            />
+          </div>
+
+          <div class="qr-field">
+            <label for="card-subtitle-input">Card Instruction</label>
+            <input
+              id="card-subtitle-input"
+              class="qr-input"
+              type="text"
+              value="Scan &amp; point your camera at the Christmas Star"
+              maxlength="80"
+            />
+          </div>
+
+          <p id="qr-status" class="qr-status is-hidden" role="status" aria-live="polite"></p>
+
+          <div class="qr-btn-row">
+            <button id="generate-qr-btn" class="primary-gold-btn" type="submit">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>Generate QR Code</span>
+            </button>
+          </div>
+
+          <div class="qr-btn-row" style="margin-top: 12px;">
+            <button id="download-qr-btn" class="secondary-gold-btn" type="button" disabled>
+              Download QR (PNG)
+            </button>
+            <button id="print-card-btn" class="secondary-gold-btn" type="button" disabled>
+              Print Christmas Card
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="qr-panel qr-card-preview-wrap" aria-label="Printable Card Preview">
+        <article id="printable-card" class="printable-card">
+          <p class="printable-card-kicker">Christmas Star Experience</p>
+          <h2 id="preview-title" class="printable-card-title">Discover the Magic</h2>
+          <p id="preview-subtitle" class="printable-card-sub">
+            Scan &amp; point your camera at the Christmas Star
+          </p>
+
+          <div id="qr-code-box" class="qr-code-box">
+            <span class="qr-placeholder-note">
+              Enter your published HTTPS URL and tap <strong>Generate QR Code</strong>.
+            </span>
+          </div>
+
+          <p id="preview-url" class="printable-card-url"></p>
+        </article>
+
+        <p class="qr-hint-text qr-print-hide" style="text-align: center;">
+          Downloaded PNG includes a clean white print margin for reliable smartphone scanning.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./js/qr-generator.js"></script>
+</body>
+</html>
