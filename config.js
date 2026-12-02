@@ -103,9 +103,9 @@ export const CONFIG = {
   panorama: {
     initialYaw: 170,
     initialPitch: 25,
-    initialFov: 95,
+    initialFov: 100,
     minFov: 40,
-    maxFov: 105,
+    maxFov: 110,
     autoDriftSpeed: 0.035,
     enableGyroscope: true,
     invertDrag: false

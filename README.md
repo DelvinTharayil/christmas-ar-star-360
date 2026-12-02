@@ -34,7 +34,7 @@ When visitors scan the printed QR code on a smartphone, the experience guides th
 └── assets/
     ├── white-artwork.webp     # Optimized B&W Nativity artwork (211 KB)
     ├── coloured-artwork.webp  # Optimized coloured Nativity painting (703 KB)
-    ├── panorama-360.webp      # Optimized 360° panoramic Nativity artwork (427 KB)
+    ├── panorama-360.webp      # Optimized high-quality 360° Nativity artwork (664 KB)
     ├── star-reference.jpg     # Physical cotton star reference photo (141 KB)
     └── targets.mind           # MindAR compiled target (1.04 MB)
 ```

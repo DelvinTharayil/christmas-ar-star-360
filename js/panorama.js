@@ -20,7 +20,7 @@ function loadImage(url) {
  *   soft back-seam blending (behind the initial forward view) and smooth zenith/nadir caps
  *   so there are no hard cuts or pinched pole seams when exploring 360°.
  */
-function createEquirectangularTexture(img, maxTextureSize) {
+function createEquirectangularTexture(img, maxTextureSize, anisotropy = 4) {
   const aspect = img.width / img.height;
 
   if (Math.abs(aspect - 2.0) <= 0.12) {
@@ -30,18 +30,20 @@ function createEquirectangularTexture(img, maxTextureSize) {
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = anisotropy;
     tex.needsUpdate = true;
     return tex;
   }
 
-  // Cap to 2048x1024 for fast, smooth GPU upload across all mobile devices
-  const width = maxTextureSize >= 2048 ? 2048 : 1024;
+  const width = maxTextureSize >= 4096 ? 3072 : 2048;
   const height = width / 2;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
   const padY = Math.round(height * 0.055);
   const bodyHeight = height - padY * 2;
@@ -130,6 +132,7 @@ function createEquirectangularTexture(img, maxTextureSize) {
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
@@ -241,7 +244,8 @@ export class PanoramaViewer {
     this.hostEl.appendChild(this.renderer.domElement);
 
     const maxTex = this.renderer.capabilities.maxTextureSize || 2048;
-    this.texture = createEquirectangularTexture(this.preloadedImage, maxTex);
+    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 1);
+    this.texture = createEquirectangularTexture(this.preloadedImage, maxTex, anisotropy);
 
     // Sphere segments balanced for smooth curved projection & crisp mobile frame rates
     // Invert X scale so interior surface faces inward and artwork is never horizontally mirrored
@@ -551,7 +555,8 @@ export class PanoramaViewer {
     this.preloadedImage = img;
     if (this.renderer && this.sphereMesh) {
       const maxTex = this.renderer.capabilities.maxTextureSize || 2048;
-      const nextTex = createEquirectangularTexture(img, maxTex);
+      const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 1);
+      const nextTex = createEquirectangularTexture(img, maxTex, anisotropy);
       const prevTex = this.texture;
       this.texture = nextTex;
       this.sphereMesh.material.map = nextTex;
