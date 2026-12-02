@@ -165,8 +165,11 @@ export class PanoramaViewer {
     this.targetLat = 2;
     this.currentLon = 180;
     this.currentLat = 2;
+    this.adaptedInitialFov = config.panorama.initialFov;
     this.targetFov = config.panorama.initialFov;
     this.currentFov = config.panorama.initialFov;
+    this.autoDriftEnabled = Boolean(config.panorama.autoDriftSpeed);
+    this.invertDrag = Boolean(config.panorama.invertDrag);
 
     // 3D Quaternion gyroscope state
     this.gyroEnabled = false;
@@ -216,6 +219,7 @@ export class PanoramaViewer {
       aspect < 1
         ? Math.min(92, this.config.panorama.initialFov + (1 - aspect) * 34)
         : this.config.panorama.initialFov;
+    this.adaptedInitialFov = adaptedFov;
     this.targetFov = adaptedFov;
     this.currentFov = adaptedFov;
 
@@ -356,7 +360,7 @@ export class PanoramaViewer {
       const dx = curr.x - prev.x;
       const dy = curr.y - prev.y;
       if (Math.hypot(dx, dy) > 0.5) {
-        const dir = this.config.panorama.invertDrag ? -1 : 1;
+        const dir = this.invertDrag ? -1 : 1;
         const sensitivity = 0.14 * (this.currentFov / this.config.panorama.initialFov);
         this.targetLon -= dx * sensitivity * dir;
         this.targetLat = THREE.MathUtils.clamp(
@@ -439,11 +443,12 @@ export class PanoramaViewer {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Gentle ambient drift only before the visitor moves or drags
+      // Gentle ambient drift only before the visitor moves or drags (or when explicitly enabled)
       if (
         !this.isDragging &&
         !this.hasInteracted &&
         !this.gyroHasReading &&
+        this.autoDriftEnabled &&
         this.config.panorama.autoDriftSpeed
       ) {
         this.targetLon += this.config.panorama.autoDriftSpeed * dt * 60 * 0.25;
@@ -489,6 +494,83 @@ export class PanoramaViewer {
     };
 
     tick();
+  }
+
+  /**
+   * Recenters the camera forward onto the Nativity manger and resets zoom/gyro yaw.
+   */
+  resetView() {
+    this.targetLon = 180;
+    this.targetLat = 2;
+    this.currentLon = 180;
+    this.currentLat = 2;
+    this.targetFov = this.adaptedInitialFov;
+    this.currentFov = this.adaptedInitialFov;
+    this.gyroHasReading = false;
+    this.hasInteracted = false;
+    if (this.camera) {
+      this.camera.fov = this.currentFov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  setFov(fov) {
+    this.targetFov = THREE.MathUtils.clamp(
+      fov,
+      this.config.panorama.minFov,
+      this.config.panorama.maxFov
+    );
+  }
+
+  setAutoDrift(enabled) {
+    this.autoDriftEnabled = Boolean(enabled);
+    if (enabled) {
+      this.hasInteracted = false;
+    }
+  }
+
+  setInvertDrag(invert) {
+    this.invertDrag = Boolean(invert);
+  }
+
+  disableGyroscope() {
+    if (!this.gyroEnabled) return;
+    this.gyroEnabled = false;
+    this.gyroHasReading = false;
+    window.removeEventListener("deviceorientation", this._onDeviceOrientation, true);
+    window.removeEventListener("orientationchange", this._onScreenOrientationChange);
+  }
+
+  async loadImageSource(imageUrl) {
+    const img = await loadImage(imageUrl);
+    this.preloadedImage = img;
+    if (this.renderer && this.sphereMesh) {
+      const maxTex = this.renderer.capabilities.maxTextureSize || 2048;
+      const nextTex = createEquirectangularTexture(img, maxTex);
+      const prevTex = this.texture;
+      this.texture = nextTex;
+      this.sphereMesh.material.map = nextTex;
+      this.sphereMesh.material.needsUpdate = true;
+      prevTex?.dispose();
+    }
+    return {
+      width: img.width,
+      height: img.height,
+      isNativeEquirectangular: Math.abs(img.width / img.height - 2.0) <= 0.12
+    };
+  }
+
+  getTelemetry() {
+    return {
+      lon: this.currentLon,
+      lat: this.currentLat,
+      fov: this.currentFov,
+      gyroEnabled: this.gyroEnabled,
+      gyroHasReading: this.gyroHasReading,
+      gyroPermissionGranted: this.gyroPermissionGranted,
+      imageWidth: this.preloadedImage?.width || 0,
+      imageHeight: this.preloadedImage?.height || 0
+    };
   }
 
   dispose() {

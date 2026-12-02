@@ -20,6 +20,7 @@ When visitors scan the printed QR code on a smartphone, the experience guides th
 ├── .nojekyll           # Ensures fast static serving on GitHub Pages
 ├── .gitignore
 ├── index.html          # Main mobile-first WebAR & 360° panorama page
+├── panorama-test.html  # Standalone 360° panorama feature test lab
 ├── qr.html             # Administrator QR generator & printable Christmas card
 ├── styles.css          # Cinematic gold & white styling + print layout
 ├── config.js           # Asset paths, timings & star geometry calibration

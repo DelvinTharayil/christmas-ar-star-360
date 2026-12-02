@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#070a14" />
+  <title>Christmas Star – 360° Panorama Feature Test</title>
+
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,58 24,40 5,38 19,25 15,6 32,16 49,6 45,25 59,38 40,40' fill='%23f2c662'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="experience-body">
+  <!-- Full-screen 360° Sphere Viewport -->
+  <section
+    id="panorama-container"
+    class="panorama-container"
+    aria-label="360-degree panorama test viewer"
+  >
+    <div id="panorama-canvas-host" class="panorama-canvas-host"></div>
+  </section>
+
+  <!-- White Flash Transition Overlay (for testing Scene 05 -> Scene 06 reveal) -->
+  <div id="flash-overlay" class="flash-overlay is-hidden" aria-hidden="true">
+    <div id="flash-core" class="flash-core"></div>
+  </div>
+
+  <!-- Top Utility Bar -->
+  <header class="pano-test-topbar">
+    <span class="pano-test-badge">360° Panorama Test Lab</span>
+    <button id="toggle-panel-btn" class="pano-test-chip" type="button">
+      Hide Controls
+    </button>
+  </header>
+
+  <!-- Interactive Feature Test Panel -->
+  <aside id="pano-test-panel" class="pano-test-panel" aria-label="360 view controls">
+    <div class="pano-telemetry-grid">
+      <div class="pano-stat">
+        <span class="pano-stat-label">Yaw / Pitch</span>
+        <span id="stat-angles" class="pano-stat-value">180° / 2°</span>
+      </div>
+      <div class="pano-stat">
+        <span class="pano-stat-label">Zoom FOV</span>
+        <span id="stat-fov" class="pano-stat-value">68°</span>
+      </div>
+      <div class="pano-stat">
+        <span class="pano-stat-label">Gyroscope</span>
+        <span id="stat-gyro" class="pano-stat-value">Checking…</span>
+      </div>
+      <div class="pano-stat">
+        <span class="pano-stat-label">Projection</span>
+        <span id="stat-image" class="pano-stat-value">Loading…</span>
+      </div>
+    </div>
+
+    <div class="pano-slider-row">
+      <label for="fov-slider">Field of View (Zoom)</label>
+      <input id="fov-slider" type="range" min="40" max="95" step="1" value="68" />
+    </div>
+
+    <div class="pano-toggle-row">
+      <label class="pano-toggle">
+        <input id="auto-drift-toggle" type="checkbox" checked />
+        <span>Auto-Drift Pan</span>
+      </label>
+      <label class="pano-toggle">
+        <input id="invert-drag-toggle" type="checkbox" />
+        <span>Invert Drag</span>
+      </label>
+    </div>
+
+    <div class="pano-btn-grid">
+      <button id="gyro-toggle-btn" class="secondary-gold-btn" type="button">
+        Enable 360° Motion
+      </button>
+      <button id="recenter-btn" class="secondary-gold-btn" type="button">
+        Recenter View
+      </button>
+      <button id="replay-flash-btn" class="secondary-gold-btn" type="button">
+        Replay Flash Reveal
+      </button>
+      <label class="secondary-gold-btn pano-file-label">
+        <span>Test Custom Image</span>
+        <input id="custom-image-input" type="file" accept="image/*" hidden />
+      </label>
+    </div>
+
+    <div id="custom-reset-row" class="pano-reset-row is-hidden">
+      <span id="custom-image-name" class="pano-custom-name"></span>
+      <button id="reset-default-img-btn" class="pano-test-chip" type="button">
+        Reset Default Image
+      </button>
+    </div>
+
+    <p class="pano-test-tip">
+      Drag finger/mouse to orbit · Pinch or scroll to zoom · Move phone for gyroscope
+    </p>
+  </aside>
+
+  <script type="module" src="./js/panorama-test.js"></script>
+</body>
+</html>
