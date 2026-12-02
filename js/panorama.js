@@ -34,7 +34,8 @@ function createEquirectangularTexture(img, maxTextureSize) {
     return tex;
   }
 
-  const width = maxTextureSize >= 4096 ? 3072 : 2048;
+  // Cap to 2048x1024 for fast, smooth GPU upload across all mobile devices
+  const width = maxTextureSize >= 2048 ? 2048 : 1024;
   const height = width / 2;
 
   const canvas = document.createElement("canvas");
@@ -160,11 +161,13 @@ export class PanoramaViewer {
     this.rafId = null;
     this.isDisposed = false;
 
-    // Look state: lon=180 faces u=0.5 (center of Nativity manger & star)
-    this.targetLon = 180;
-    this.targetLat = 2;
-    this.currentLon = 180;
-    this.currentLat = 2;
+    // Default look orientation (Yaw 170° / Pitch 25° / FOV 95° from config)
+    this.initialYaw = config.panorama.initialYaw ?? 170;
+    this.initialPitch = config.panorama.initialPitch ?? 25;
+    this.targetLon = this.initialYaw;
+    this.targetLat = this.initialPitch;
+    this.currentLon = this.initialYaw;
+    this.currentLat = this.initialPitch;
     this.adaptedInitialFov = config.panorama.initialFov;
     this.targetFov = config.panorama.initialFov;
     this.currentFov = config.panorama.initialFov;
@@ -214,11 +217,12 @@ export class PanoramaViewer {
     const height = this.hostEl.clientHeight || window.innerHeight;
     const aspect = width / Math.max(1, height);
 
-    // Widen vertical FOV slightly on tall portrait phones so horizontal framing feels sweeping
-    const adaptedFov =
-      aspect < 1
-        ? Math.min(92, this.config.panorama.initialFov + (1 - aspect) * 34)
-        : this.config.panorama.initialFov;
+    // Preserve configured default FOV (clamped within minFov..maxFov)
+    const adaptedFov = THREE.MathUtils.clamp(
+      this.config.panorama.initialFov,
+      this.config.panorama.minFov,
+      this.config.panorama.maxFov
+    );
     this.adaptedInitialFov = adaptedFov;
     this.targetFov = adaptedFov;
     this.currentFov = adaptedFov;
@@ -239,8 +243,9 @@ export class PanoramaViewer {
     const maxTex = this.renderer.capabilities.maxTextureSize || 2048;
     this.texture = createEquirectangularTexture(this.preloadedImage, maxTex);
 
+    // Sphere segments balanced for smooth curved projection & crisp mobile frame rates
     // Invert X scale so interior surface faces inward and artwork is never horizontally mirrored
-    const geometry = new THREE.SphereGeometry(500, 72, 48);
+    const geometry = new THREE.SphereGeometry(500, 60, 40);
     geometry.scale(-1, 1, 1);
 
     const material = new THREE.MeshBasicMaterial({
@@ -414,10 +419,10 @@ export class PanoramaViewer {
     );
 
     if (!this.gyroHasReading) {
-      // Align initial horizontal yaw so Scene 06 always opens facing the Nativity manger (-X)
+      // Align initial horizontal yaw to configured initialYaw
       this._forwardVec.set(0, 0, -1).applyQuaternion(this._rawDeviceQuat);
       const currentYaw = Math.atan2(this._forwardVec.x, this._forwardVec.z);
-      const desiredForwardYaw = -Math.PI / 2; // points along (-1, 0, 0) = u=0.5
+      const desiredForwardYaw = THREE.MathUtils.degToRad(90 - this.initialYaw);
       this._yawAlignQuat.setFromAxisAngle(UP_AXIS, desiredForwardYaw - currentYaw);
       this.gyroHasReading = true;
     }
@@ -465,9 +470,9 @@ export class PanoramaViewer {
       }
 
       if (this.gyroHasReading) {
-        // Combine aligned 3D phone quaternion with any touch-drag offset
-        const dragYawRad = THREE.MathUtils.degToRad(180 - this.currentLon);
-        const dragPitchRad = THREE.MathUtils.degToRad(this.currentLat - 2);
+        // Combine aligned 3D phone quaternion with initialPitch & any touch-drag offset
+        const dragYawRad = THREE.MathUtils.degToRad(this.initialYaw - this.currentLon);
+        const dragPitchRad = THREE.MathUtils.degToRad(this.currentLat);
         this._dragYawQuat.setFromAxisAngle(UP_AXIS, dragYawRad);
         this._dragPitchQuat.setFromAxisAngle(RIGHT_AXIS, dragPitchRad);
 
@@ -497,13 +502,13 @@ export class PanoramaViewer {
   }
 
   /**
-   * Recenters the camera forward onto the Nativity manger and resets zoom/gyro yaw.
+   * Recenters the camera to default Yaw/Pitch/FOV and resets gyro forward alignment.
    */
   resetView() {
-    this.targetLon = 180;
-    this.targetLat = 2;
-    this.currentLon = 180;
-    this.currentLat = 2;
+    this.targetLon = this.initialYaw;
+    this.targetLat = this.initialPitch;
+    this.currentLon = this.initialYaw;
+    this.currentLat = this.initialPitch;
     this.targetFov = this.adaptedInitialFov;
     this.currentFov = this.adaptedInitialFov;
     this.gyroHasReading = false;

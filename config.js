@@ -101,9 +101,11 @@ export const CONFIG = {
    * Scene 06 – 360-degree panorama viewer settings.
    */
   panorama: {
-    initialFov: 68,
+    initialYaw: 170,
+    initialPitch: 25,
+    initialFov: 95,
     minFov: 40,
-    maxFov: 95,
+    maxFov: 105,
     autoDriftSpeed: 0.035,
     enableGyroscope: true,
     invertDrag: false
