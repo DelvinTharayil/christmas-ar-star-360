@@ -103,7 +103,7 @@ export const CONFIG = {
   panorama: {
     initialYaw: 170,
     initialPitch: 25,
-    initialFov: 100,
+    initialFov: 110,
     minFov: 40,
     maxFov: 110,
     autoDriftSpeed: 0.035,
