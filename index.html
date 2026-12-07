@@ -19,6 +19,7 @@
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preload" as="fetch" crossorigin href="./assets/targets.mind" />
+  <link rel="preload" as="image" href="./assets/star-reference.jpg" />
   <link rel="preload" as="image" href="./assets/panorama-360.webp" />
   <link rel="stylesheet" href="./styles.css" />
 
@@ -118,9 +119,25 @@
       <span class="corner bl"></span>
       <span class="corner br"></span>
     </div>
-    <div class="scan-pill">
-      <span class="pulse-dot" aria-hidden="true"></span>
-      <span id="scan-instruction-text">Fit the painted picture inside the corners &amp; hold steady</span>
+    <div class="scan-target-card">
+      <span class="scan-sheet-handle" aria-hidden="true"></span>
+      <div class="scan-target-row">
+        <img
+          src="./assets/star-reference.jpg"
+          alt="Hand-painted Christmas Star Nativity artwork"
+          class="scan-target-thumb"
+          decoding="async"
+        />
+        <div class="scan-target-copy">
+          <p class="scan-target-heading">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>You can scan the following artwork</span>
+          </p>
+          <p id="scan-instruction-text" class="scan-target-msg">
+            Fit this painted picture inside the corners &amp; hold steady
+          </p>
+        </div>
+      </div>
     </div>
   </div>
 

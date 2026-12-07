@@ -397,9 +397,9 @@ body {
   align-items: center;
   justify-content: space-between;
   padding:
-    max(32px, env(safe-area-inset-top))
-    20px
-    max(36px, env(safe-area-inset-bottom));
+    max(24px, env(safe-area-inset-top))
+    14px
+    max(14px, env(safe-area-inset-bottom));
   pointer-events: none;
   opacity: 1;
   transition: opacity 0.6s ease;
@@ -473,7 +473,68 @@ body {
   border-bottom-right-radius: 10px;
 }
 
-.scan-pill,
+.scan-target-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 10px 14px 14px;
+  border-radius: 18px;
+  background: rgba(11, 13, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.48);
+}
+
+.scan-sheet-handle {
+  display: block;
+  width: 34px;
+  height: 3.5px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.scan-target-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+}
+
+.scan-target-thumb {
+  width: 104px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(242, 198, 98, 0.42);
+  background: #141824;
+}
+
+.scan-target-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-target-heading {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--white-pure);
+}
+
+.scan-target-msg {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.38;
+  color: var(--gold-light);
+  opacity: 0.9;
+}
+
 .sequence-status-pill,
 .tracking-lost-hint {
   display: inline-flex;
