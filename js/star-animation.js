@@ -97,18 +97,13 @@ function sampleStarPerimeter(vertices, t) {
   return { x, y, nx, ny };
 }
 
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
 /**
  * Manages the Three.js scene graph & shaders for:
- * - Scene 02: Natural White Artwork
- * - Scene 03: Organic Top-to-Bottom Colour Reveal + Particles
- * - Scene 04: Entire 5-Pointed Star Golden Glow, Rays, Outline, Halo & Particles
+ * - Five-Pointed Star Golden Glow, Light Rays, Luminous Halo & Orbiting Particles
+ *   anchored directly over the physical hand-painted Christmas Star.
  */
 export class StarAnimationRig {
-  constructor(config, whiteTexture, colourTexture) {
+  constructor(config) {
     this.config = config;
     this.root = new THREE.Group();
     this.root.name = "ChristmasStarARRoot";
@@ -119,16 +114,13 @@ export class StarAnimationRig {
       textures: []
     };
 
-    this.whiteTexture = whiteTexture;
-    this.colourTexture = colourTexture;
     this.glowSpriteTex = createGlowSpriteTexture(128, false);
     this.flareSpriteTex = createGlowSpriteTexture(128, true);
     this._disposables.textures.push(this.glowSpriteTex, this.flareSpriteTex);
 
     this.elapsedTime = 0;
 
-    this._createArtworkLayer();
-    this._createRevealParticles();
+    this._createArtworkAnimationLayer();
     this._createStarGlowLayer();
   }
 
@@ -142,25 +134,33 @@ export class StarAnimationRig {
     return mat;
   }
 
-  _createArtworkLayer() {
-    const width = this.config.visuals.artworkWidth;
-    const height = width * this.config.visuals.artworkAspect;
+  _createArtworkAnimationLayer() {
+    const a = this.config.artworkOverlay || { width: 1.0, aspect: 0.725, offsetZ: 0.003 };
+    const artW = a.width;
+    const artH = a.width * a.aspect;
+    const pad = 1.14;
 
-    const geometry = this._trackGeometry(new THREE.PlaneGeometry(width, height, 1, 1));
+    this.artworkGroup = new THREE.Group();
+    this.artworkGroup.position.set(0, 0, a.offsetZ);
+    this.root.add(this.artworkGroup);
 
-    this.artworkMaterial = this._trackMaterial(
+    // 1) Additive Flowing AR Shader (no border line):
+    //    Flowing Starry Night sky swirl currents, Bethlehem-to-Manger golden light stream,
+    //    and warm breathing candlelight directly over the physical hand-painted artwork
+    const quadGeo = this._trackGeometry(new THREE.PlaneGeometry(artW * pad, artH * pad, 1, 1));
+    this.artworkShaderMaterial = this._trackMaterial(
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         uniforms: {
-          uWhiteTex: { value: this.whiteTexture },
-          uColorTex: { value: this.colourTexture },
-          uReveal: { value: 0.0 },
-          uGlow: { value: 0.0 },
-          uTime: { value: 0.0 },
-          uBrightness: { value: this.config.visuals.animationBrightness },
-          uFeather: { value: this.config.visuals.artworkEdgeFeather }
+          uTime: { value: 0 },
+          uProgress: { value: 0 },
+          uAlpha: { value: 0 },
+          uAspect: { value: a.aspect },
+          uPad: { value: pad },
+          uBrightness: { value: this.config.visuals.animationBrightness }
         },
         vertexShader: /* glsl */ `
           varying vec2 vUv;
@@ -170,141 +170,245 @@ export class StarAnimationRig {
           }
         `,
         fragmentShader: /* glsl */ `
-          uniform sampler2D uWhiteTex;
-          uniform sampler2D uColorTex;
-          uniform float uReveal;
-          uniform float uGlow;
           uniform float uTime;
+          uniform float uProgress;
+          uniform float uAlpha;
+          uniform float uAspect;
+          uniform float uPad;
           uniform float uBrightness;
-          uniform float uFeather;
           varying vec2 vUv;
 
-          float hash21(vec2 p) {
-            p = fract(p * vec2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return fract(p.x * p.y);
-          }
-
-          float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            float a = hash21(i);
-            float b = hash21(i + vec2(1.0, 0.0));
-            float c = hash21(i + vec2(0.0, 1.0));
-            float d = hash21(i + vec2(1.0, 1.0));
-            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-          }
-
-          float fbm(vec2 p) {
-            float v = 0.0;
-            float amp = 0.5;
-            for (int i = 0; i < 4; i++) {
-              v += amp * noise(p);
-              p *= 2.04;
-              amp *= 0.5;
-            }
-            return v;
-          }
-
-          // Smooth rounded-rectangle mask to avoid any visible rectangular corners
-          float computeOrganicEdgeMask(vec2 uv) {
-            vec2 centered = abs(uv - 0.5) * 2.0;
-            float radius = 0.08;
-            vec2 q = max(centered - (1.0 - radius), 0.0);
-            float roundedDist = length(q) / radius;
-            float borderMask = 1.0 - smoothstep(1.0 - uFeather * 2.4, 1.0, max(max(centered.x, centered.y), roundedDist * 0.92));
-
-            // Extra gentle softening along the very top edge where cotton touches the paper corners
-            float topSoft = smoothstep(0.0, 0.045, 1.0 - uv.y + 0.015 * (1.0 - abs(uv.x - 0.5) * 2.0));
-            return borderMask * mix(0.65, 1.0, topSoft);
-          }
-
           void main() {
-            vec4 texWhite = texture2D(uWhiteTex, vUv);
-            vec4 texColor = texture2D(uColorTex, vUv);
+            if (uAlpha <= 0.004) discard;
 
-            float edgeMask = computeOrganicEdgeMask(vUv);
-            if (edgeMask <= 0.002) discard;
+            // Map padded quad UV into painting-normalized coordinates (width = 1.0, height = uAspect)
+            vec2 p = (vUv - 0.5) * uPad * vec2(1.0, uAspect);
 
-            // Natural white paper opacity in Scene 02 transitioning to full vibrant colour
-            float whiteAlpha = clamp(mix(texWhite.a, 0.88, 0.42), 0.0, 1.0);
+            // Soft feathered rectangular fade across all 4 corners (no visible hard border)
+            float maskX = 1.0 - smoothstep(0.36, 0.55, abs(p.x));
+            float maskY = 1.0 - smoothstep(0.36 * uAspect, 0.55 * uAspect, abs(p.y));
+            float insideMask = maskX * maskY;
 
-            // Organic random multi-scale cloud emergence (coloured painting slowly fades up across pockets)
-            float macroClouds = fbm(vUv * vec2(3.8, 3.0) + vec2(2.4, 5.1));
-            float detailClouds = fbm(vUv * vec2(9.2, 7.6) + vec2(uTime * 0.03, -uTime * 0.03));
-            float organicField = clamp(macroClouds * 0.68 + detailClouds * 0.32, 0.0, 1.0);
+            // 1. Flowing Starry Night Sky Currents & Brush-Stroke Waves (upper painting sky)
+            float skyMask = smoothstep(-0.08, 0.14, p.y) * insideMask;
+            float flowX = p.x * 16.0 - uTime * 4.2 + sin(p.y * 18.0 + uTime * 2.5) * 1.4;
+            float ribbonFlow = pow(max(0.0, sin(flowX + cos(p.y * 24.0 - uTime * 3.1) * 1.2)), 2.0);
 
-            float threshold = mix(-0.32, 1.32, uReveal);
-            float patchReveal = smoothstep(organicField - 0.30, organicField + 0.22, threshold);
-            // Blend with a gentle global fade so colours swell softly everywhere at once
-            float colourMask = mix(patchReveal, smoothstep(0.0, 1.0, uReveal), 0.25);
+            vec2 s1 = p - vec2(-0.28, 0.19);
+            vec2 s2 = p - vec2(-0.01, 0.15);
+            vec2 s3 = p - vec2(0.32, 0.17);
+            float w1 = sin(length(s1) * 32.0 - atan(s1.y, s1.x) * 3.0 - uTime * 4.8);
+            float w2 = sin(length(s2) * 30.0 + atan(s2.y, s2.x) * 3.0 - uTime * 4.4);
+            float w3 = sin(length(s3) * 28.0 - atan(s3.y, s3.x) * 3.0 - uTime * 5.0);
+            float swirlCurrents = (
+              max(0.0, w1) * exp(-length(s1) * 3.1) +
+              max(0.0, w2) * exp(-length(s2) * 3.3) +
+              max(0.0, w3) * exp(-length(s3) * 3.3)
+            );
+            float skyFlow = (swirlCurrents * 0.85 + ribbonFlow * 0.48) * skyMask * smoothstep(0.0, 0.30, uProgress);
 
-            // Subtle warm golden shimmer right on the softly emerging edges
-            float activeEnvelope = smoothstep(0.0, 0.12, uReveal) * smoothstep(1.0, 0.88, uReveal);
-            float emergingShimmer = patchReveal * (1.0 - patchReveal) * 4.0 * activeEnvelope;
+            // 2. Bethlehem Star Beacon & Flowing Descending Light Stream (upper-right sky -> manger)
+            vec2 bPos = p - vec2(0.24, 0.185);
+            float bDist = length(bPos);
+            float bAngle = atan(bPos.y, bPos.x);
+            float starSpike = pow(max(0.0, abs(cos(bAngle * 2.0))), 10.0) * exp(-bDist * 6.8);
+            float downRayAngle = abs(bPos.x) / max(0.04, -bPos.y + 0.05);
+            float streamRipple = 0.55 + 0.45 * sin(bPos.y * 38.0 + uTime * 6.4);
+            float downRay = step(bPos.y, 0.02)
+              * exp(-downRayAngle * 6.4)
+              * exp(-max(0.0, -bPos.y) * 2.1)
+              * streamRipple;
 
-            // Blend black-and-white artwork to vibrant painted artwork
-            vec3 baseColor = mix(texWhite.rgb, texColor.rgb * 1.08, colourMask);
+            // Curved golden stream flowing from Bethlehem star toward the Nativity stable
+            vec2 toManger = vec2(-0.38, -0.285);
+            float segT = clamp(dot(bPos, toManger) / dot(toManger, toManger), 0.0, 1.0);
+            vec2 closestOnStream = bPos - toManger * segT;
+            float streamWave = sin(segT * 26.0 - uTime * 6.5) * 0.5 + 0.5;
+            float goldenStream = exp(-length(closestOnStream) * 11.5)
+              * sin(segT * 3.14159265)
+              * (0.45 + 0.55 * streamWave);
 
-            // Add radiant starlight along the emerging colour regions & Scene 04 crescendo
-            vec3 goldGlow = vec3(1.0, 0.78, 0.28);
-            vec3 warmWhite = vec3(1.0, 0.95, 0.82);
+            float bethlehem = (exp(-bDist * 8.2) * 0.82 + starSpike + downRay * 0.72 + goldenStream * 0.85)
+              * (0.85 + 0.15 * sin(uTime * 5.2))
+              * smoothstep(0.0, 0.25, uProgress);
 
-            baseColor += goldGlow * emergingShimmer * (0.36 * uBrightness);
+            // 3. Warm Manger & Hanging Lantern Hearth Breathing
+            vec2 mPos = p - vec2(-0.14, -0.10);
+            vec2 lPos = p - vec2(-0.19, 0.02);
+            float pulse = 0.80 + 0.20 * sin(uTime * 5.4);
+            float mangerGlow = (exp(-dot(mPos, mPos) * 34.0) * 0.72 + exp(-dot(lPos, lPos) * 95.0) * 0.88)
+              * pulse * insideMask * smoothstep(0.05, 0.35, uProgress);
 
-            // Scene 04: softly warm the Nativity heart without creating a bright rectangular box
-            float radialHeart = exp(-distance(vUv, vec2(0.5, 0.5)) * 2.8);
-            float innerFade = smoothstep(0.0, 0.42, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
-            baseColor += mix(goldGlow, warmWhite, uGlow * 0.5) * uGlow * radialHeart * innerFade * (0.28 * uBrightness);
+            // 4. Soft Golden-to-White Shimmer Highlights (kept balanced so NormalBlending mist carries the fog texture)
+            float mistA = sin(p.x * 7.2 + p.y * 5.4 - uTime * 2.2 + cos(p.y * 6.2 - uTime * 1.4));
+            float mistB = sin(p.x * 11.4 - p.y * 8.2 - uTime * 2.9 + sin(p.x * 6.8 + uTime * 1.8));
+            float mistDensity = smoothstep(-0.35, 1.0, mistA * 0.55 + mistB * 0.45);
+            float whitePhase = smoothstep(0.22, 0.96, uProgress);
+            float wholeMist = (0.06 + 0.18 * mistDensity) * insideMask * smoothstep(0.0, 0.22, uProgress);
 
-            float finalAlpha = mix(whiteAlpha, texColor.a, colourMask) * edgeMask;
-            finalAlpha = clamp(finalAlpha + emergingShimmer * 0.16 * edgeMask, 0.0, 1.0);
-            // Gently dissolve the rectangular artwork seamlessly into the 5-pointed star bloom
-            finalAlpha *= mix(1.0, 0.0, smoothstep(0.38, 0.86, uGlow));
+            vec3 goldCol = vec3(1.0, 0.84, 0.38);
+            vec3 skyShimmerCol = vec3(0.55, 0.88, 1.0);
+            vec3 warmAmber = vec3(1.0, 0.68, 0.24);
+            vec3 coreWhite = vec3(1.0, 0.98, 0.88);
+            vec3 mistTint = mix(vec3(1.0, 0.88, 0.56), vec3(0.99, 0.99, 1.0), whitePhase);
 
-            gl_FragColor = vec4(baseColor, finalAlpha);
+            vec3 col = vec3(0.0);
+            col += mix(skyShimmerCol, goldCol, 0.42) * skyFlow * 0.68;
+            col += mix(goldCol, coreWhite, 0.58) * bethlehem * 0.72;
+            col += warmAmber * mangerGlow * 0.52;
+            col += mistTint * wholeMist * mix(0.42, 0.65, whitePhase);
 
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
+            float alpha = clamp(
+              (skyFlow * 0.38 + bethlehem * 0.54 + mangerGlow * 0.34 + wholeMist * 0.35)
+              * uAlpha * uBrightness * insideMask,
+              0.0,
+              0.88
+            );
+            if (alpha <= 0.004) discard;
+            gl_FragColor = vec4(col * uAlpha * uBrightness * insideMask, alpha);
           }
         `
       })
     );
 
-    this.artworkMesh = new THREE.Mesh(geometry, this.artworkMaterial);
-    this.artworkMesh.position.set(0, 0, 0);
-    this.artworkMesh.renderOrder = 1;
-    this.root.add(this.artworkMesh);
-  }
+    // 1b) Normal-blended Full-Image Mist Veil so dark regions also visibly turn misty-white
+    this.mistVeilMaterial = this._trackMaterial(
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uProgress: { value: 0 },
+          uAlpha: { value: 0 },
+          uAspect: { value: a.aspect },
+          uPad: { value: pad }
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform float uProgress;
+          uniform float uAlpha;
+          uniform float uAspect;
+          uniform float uPad;
+          varying vec2 vUv;
 
-  _createRevealParticles() {
-    const intensity = Math.max(0.2, this.config.visuals.particleIntensity);
-    const count = Math.round(110 * intensity);
-    const width = this.config.visuals.artworkWidth;
-    const height = width * this.config.visuals.artworkAspect;
+          void main() {
+            if (uAlpha <= 0.004) discard;
 
-    const positions = new Float32Array(count * 3);
-    const seeds = new Float32Array(count * 4); // [xNorm, yJitter, speed, size]
+            vec2 p = (vUv - 0.5) * uPad * vec2(1.0, uAspect);
+            float maskX = 1.0 - smoothstep(0.36, 0.55, abs(p.x));
+            float maskY = 1.0 - smoothstep(0.36 * uAspect, 0.55 * uAspect, abs(p.y));
+            float insideMask = maskX * maskY;
+            if (insideMask <= 0.004) discard;
 
-    for (let i = 0; i < count; i++) {
-      seeds[i * 4 + 0] = (Math.random() - 0.5) * width * 0.92;
-      seeds[i * 4 + 1] = (Math.random() - 0.5) * height * 0.88;
-      seeds[i * 4 + 2] = 0.55 + Math.random() * 1.1;
-      seeds[i * 4 + 3] = 0.45 + Math.random() * 0.85;
+            // Drifting swirling fog billows across the whole image
+            float m1 = sin(p.x * 6.5 + p.y * 4.8 - uTime * 2.0 + cos(p.y * 5.8 - uTime * 1.5));
+            float m2 = sin(p.x * 10.2 - p.y * 7.6 - uTime * 2.7 + sin(p.x * 6.4 + uTime * 1.9));
+            float m3 = cos(p.x * 13.5 + p.y * 11.0 - uTime * 3.1);
+            float billow = smoothstep(-0.55, 0.95, m1 * 0.45 + m2 * 0.35 + m3 * 0.20);
 
-      positions[i * 3 + 0] = seeds[i * 4 + 0];
-      positions[i * 3 + 1] = seeds[i * 4 + 1];
-      positions[i * 3 + 2] = 0.004 + Math.random() * 0.008;
+            float ramp = smoothstep(0.0, 0.95, uProgress);
+            float whitePhase = smoothstep(0.18, 0.95, uProgress);
+
+            vec3 warmGoldMist = vec3(1.0, 0.92, 0.70);
+            vec3 brightWhiteMist = vec3(0.99, 0.99, 1.0);
+            vec3 mistColor = mix(warmGoldMist, brightWhiteMist, whitePhase);
+
+            // Airy golden mist early, billowing toward soft luminous white mist by 2s
+            float baseVeil = mix(0.08, 0.42, whitePhase);
+            float mistAlpha = (baseVeil + billow * mix(0.24, 0.42, ramp)) * insideMask * uAlpha;
+            mistAlpha = clamp(mistAlpha, 0.0, 0.80);
+            if (mistAlpha <= 0.004) discard;
+
+            gl_FragColor = vec4(mistColor, mistAlpha);
+          }
+        `
+      })
+    );
+
+    this.mistVeilMesh = new THREE.Mesh(quadGeo, this.mistVeilMaterial);
+    this.mistVeilMesh.renderOrder = 1;
+    this.artworkGroup.add(this.mistVeilMesh);
+
+    this.artworkShaderMesh = new THREE.Mesh(quadGeo, this.artworkShaderMaterial);
+    this.artworkShaderMesh.renderOrder = 2;
+    this.artworkGroup.add(this.artworkShaderMesh);
+
+    // 2) Crisp Bethlehem Star Flare Sprite right over the painted star in upper-right sky
+    this.bethlehemFlareMat = this._trackMaterial(
+      new THREE.SpriteMaterial({
+        map: this.flareSpriteTex,
+        color: new THREE.Color(0xfff4c8),
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.bethlehemFlare = new THREE.Sprite(this.bethlehemFlareMat);
+    this.bethlehemFlare.position.set(artW * 0.24, artW * 0.185, 0.014);
+    this.bethlehemFlare.scale.set(artW * 0.22, artW * 0.22, 1);
+    this.artworkGroup.add(this.bethlehemFlare);
+
+    const isLowPower =
+      typeof navigator !== "undefined" &&
+      ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4));
+    const intensity =
+      Math.max(0.2, this.config.visuals.particleIntensity) * (isLowPower ? 0.72 : 1.0);
+    const artCount = Math.round(170 * intensity);
+    const artPos = new Float32Array(artCount * 3);
+    const artSizes = new Float32Array(artCount);
+    const artPhases = new Float32Array(artCount);
+    // [kind (0=swirl, 1=full-canvas gold dust), cx_or_x0, cy_or_y0, radius_or_amp, phase, speed]
+    const artSeeds = new Float32Array(artCount * 6);
+
+    const swirlCenters = [
+      { x: -0.28 * artW, y: 0.19 * artW },
+      { x: -0.01 * artW, y: 0.15 * artW },
+      { x: 0.25 * artW, y: 0.18 * artW }
+    ];
+
+    for (let i = 0; i < artCount; i++) {
+      const isSwirl = i % 3 === 0;
+      artSeeds[i * 6 + 0] = isSwirl ? 0 : 1;
+
+      if (isSwirl) {
+        const c = swirlCenters[i % swirlCenters.length];
+        artSeeds[i * 6 + 1] = c.x;
+        artSeeds[i * 6 + 2] = c.y;
+        artSeeds[i * 6 + 3] = (0.04 + Math.random() * 0.16) * artW;
+        artSeeds[i * 6 + 4] = Math.random() * Math.PI * 2;
+        artSeeds[i * 6 + 5] = (0.6 + Math.random() * 0.85) * (i % 6 === 0 ? -1 : 1);
+      } else {
+        // Seed across the ENTIRE artwork width and height (foreground, stable, village & sky)
+        artSeeds[i * 6 + 1] = (-0.46 + Math.random() * 0.92) * artW;
+        artSeeds[i * 6 + 2] = (-0.34 + Math.random() * 0.64) * artW;
+        artSeeds[i * 6 + 3] = (0.025 + Math.random() * 0.045) * artW;
+        artSeeds[i * 6 + 4] = Math.random() * Math.PI * 2;
+        artSeeds[i * 6 + 5] = 0.25 + Math.random() * 0.45;
+      }
+
+      artSizes[i] = isSwirl ? 0.6 + Math.random() * 1.15 : 0.75 + Math.random() * 1.45;
+      artPhases[i] = artSeeds[i * 6 + 4];
     }
 
-    const geometry = this._trackGeometry(new THREE.BufferGeometry());
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 4));
+    const artGeo = this._trackGeometry(new THREE.BufferGeometry());
+    artGeo.setAttribute("position", new THREE.BufferAttribute(artPos, 3));
+    artGeo.setAttribute("aSize", new THREE.BufferAttribute(artSizes, 1));
+    artGeo.setAttribute("aPhase", new THREE.BufferAttribute(artPhases, 1));
 
-    this.revealParticleData = { count, seeds, height };
+    this.artworkParticleData = { count: artCount, seeds: artSeeds, artW, artH };
 
-    this.revealParticlesMaterial = this._trackMaterial(
+    this.artworkParticleMat = this._trackMaterial(
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
@@ -312,51 +416,42 @@ export class StarAnimationRig {
         uniforms: {
           uSprite: { value: this.glowSpriteTex },
           uTime: { value: 0 },
-          uReveal: { value: 0 },
           uAlpha: { value: 0 },
-          uPointScale: { value: 52.0 * Math.sqrt(intensity) }
+          uPointScale: { value: 50.0 * Math.sqrt(intensity) }
         },
         vertexShader: /* glsl */ `
-          attribute vec4 aSeed;
+          attribute float aSize;
+          attribute float aPhase;
           uniform float uTime;
-          uniform float uReveal;
           uniform float uPointScale;
           varying float vTwinkle;
-          varying float vSize;
-
           void main() {
-            vec3 pos = position;
-            pos.x += sin(uTime * aSeed.z * 2.1 + aSeed.x * 8.0) * 0.022;
-            pos.y += sin(uTime * 1.8 + aSeed.y * 24.0) * 0.028 + 0.03 * fract(uTime * 0.35 + aSeed.z);
-            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            vTwinkle = 0.55 + 0.45 * sin(uTime * 5.2 + aPhase);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
             gl_Position = projectionMatrix * mvPosition;
-
-            vTwinkle = 0.55 + 0.45 * sin(uTime * 6.5 * aSeed.z + aSeed.x * 20.0);
-            vSize = aSeed.w;
-            gl_PointSize = clamp((uPointScale * aSeed.w) / max(-mvPosition.z, 0.35), 4.0, 44.0);
+            gl_PointSize = clamp((uPointScale * aSize * (0.85 + 0.25 * vTwinkle)) / max(-mvPosition.z, 0.35), 3.0, 44.0);
           }
         `,
         fragmentShader: /* glsl */ `
           uniform sampler2D uSprite;
           uniform float uAlpha;
           varying float vTwinkle;
-          varying float vSize;
-
           void main() {
             vec4 tex = texture2D(uSprite, gl_PointCoord);
             float alpha = tex.a * uAlpha * vTwinkle;
             if (alpha <= 0.01) discard;
-            vec3 col = mix(vec3(1.0, 0.78, 0.30), vec3(1.0, 0.96, 0.80), tex.a);
+            vec3 col = mix(vec3(1.0, 0.80, 0.32), vec3(1.0, 0.98, 0.86), tex.a);
             gl_FragColor = vec4(col, alpha);
           }
         `
       })
     );
 
-    this.revealParticles = new THREE.Points(geometry, this.revealParticlesMaterial);
-    this.revealParticles.renderOrder = 3;
-    this.revealParticles.visible = false;
-    this.root.add(this.revealParticles);
+    this.artworkParticles = new THREE.Points(artGeo, this.artworkParticleMat);
+    this.artworkParticles.renderOrder = 3;
+    this.artworkGroup.add(this.artworkParticles);
+
+    this.artworkGroup.visible = false;
   }
 
   _createStarGlowLayer() {
@@ -442,14 +537,16 @@ export class StarAnimationRig {
             float perimeterWave = 0.78 + 0.22 * sin(angle * 5.0 - uTime * 3.8);
             float ramp = pow(clamp(uIntensity, 0.0, 1.35), 1.15);
 
-            // 1. Crisp luminous golden outline & full five-pointed star glowing body
+            // 1. Crisp luminous golden outline & five-pointed star aura (keeps painted center visible early)
+            float centerWindow = mix(0.28, 1.0, smoothstep(0.45, 0.92, uIntensity));
+            float centerHollow = mix(centerWindow, 1.0, smoothstep(0.25, 0.65, distFromCenter));
             float crispOutline = exp(-abs(d) * 52.0) * perimeterWave;
-            float starBodyFill = (1.0 - smoothstep(-0.02, 0.04, d)) * (0.24 + 0.34 * smoothstep(0.2, 0.9, uIntensity));
+            float starBodyFill = (1.0 - smoothstep(-0.02, 0.04, d)) * (0.20 + 0.38 * smoothstep(0.25, 0.92, uIntensity)) * centerHollow;
             float innerEdgeGlow = exp(-max(-d, 0.0) * 6.5) * step(d, 0.0) * 0.65;
             float outerEdgeAura = exp(-max(d, 0.0) * 5.2) * 1.05;
 
             // 2. Strong luminous halo encompassing the entire star & surrounding air
-            float starHalo = exp(-distFromCenter * mix(2.2, 0.88, clamp(uIntensity, 0.0, 1.0)));
+            float starHalo = exp(-distFromCenter * mix(2.2, 0.88, clamp(uIntensity, 0.0, 1.0))) * centerHollow;
 
             // 3. Emerging light rays radiating from the star's center & 5 points
             float rayBase = pow(max(0.0, cos((angle + uRotRad - 1.5707963) * 5.0)), 6.0);
@@ -520,10 +617,27 @@ export class StarAnimationRig {
     }
 
     // 3) Animated Golden Comet Particles Travelling Around the 5-Pointed Star Perimeter
-    const intensity = Math.max(0.2, this.config.visuals.particleIntensity);
+    const isLowPower =
+      typeof navigator !== "undefined" &&
+      ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4));
+    const intensity =
+      Math.max(0.2, this.config.visuals.particleIntensity) * (isLowPower ? 0.72 : 1.0);
     const perimCount = Math.round(160 * intensity);
     const perimPositions = new Float32Array(perimCount * 3);
     const perimSeeds = new Float32Array(perimCount * 4); // [t0, speed, jitterAmp, size]
+
+    // Precompute perimeter edge vectors & outward normals once for zero-allocation frame loops
+    const edgeMeta = [];
+    for (let e = 0; e < this.starVertices.length; e++) {
+      const a = this.starVertices[e];
+      const b = this.starVertices[(e + 1) % this.starVertices.length];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      edgeMeta.push({ ax: a.x, ay: a.y, dx, dy, nx: dy / len, ny: -dx / len });
+    }
+    this.starEdgeMeta = edgeMeta;
 
     for (let i = 0; i < perimCount; i++) {
       perimSeeds[i * 4 + 0] = i / perimCount + Math.random() * 0.02;
@@ -642,48 +756,92 @@ export class StarAnimationRig {
   }
 
   /**
-   * Updates all AR visuals based on the active scene & normalized progress [0..1].
+   * Updates artwork & star transition visuals based on sceneState & normalized progress [0..1].
    */
   update(sceneState, progress, dt) {
     this.elapsedTime += dt;
-
-    this.artworkMaterial.uniforms.uTime.value = this.elapsedTime;
     this.starShaderMaterial.uniforms.uTime.value = this.elapsedTime;
+    this.artworkShaderMaterial.uniforms.uTime.value = this.elapsedTime;
+    this.mistVeilMaterial.uniforms.uTime.value = this.elapsedTime;
 
-    if (sceneState === "WHITE_HOLD" || sceneState === "SCANNING") {
-      this.artworkMaterial.uniforms.uReveal.value = 0.0;
-      this.artworkMaterial.uniforms.uGlow.value = 0.0;
-      this.revealParticles.visible = false;
+    if (sceneState === "SCANNING" || sceneState === "WELCOME") {
+      this.artworkGroup.visible = false;
       this.starGroup.visible = false;
       return;
     }
 
-    if (sceneState === "COLOUR_REVEAL") {
-      const easedReveal = easeInOutCubic(THREE.MathUtils.clamp(progress, 0, 1));
-      this.artworkMaterial.uniforms.uReveal.value = easedReveal;
-      this.artworkMaterial.uniforms.uGlow.value = 0.0;
-
-      // Subtle random golden motes twinkling across the emerging artwork surface
-      const envelope =
-        THREE.MathUtils.smoothstep(progress, 0.0, 0.14) *
-        (1.0 - THREE.MathUtils.smoothstep(progress, 0.85, 1.0));
-      this.revealParticlesMaterial.uniforms.uTime.value = this.elapsedTime;
-      this.revealParticlesMaterial.uniforms.uReveal.value = easedReveal;
-      this.revealParticlesMaterial.uniforms.uAlpha.value = envelope * 0.78;
-      this.revealParticles.visible = envelope > 0.01;
-      this.starGroup.visible = false;
-      return;
+    // Active artwork mist & dust: builds steadily to bright white mist at progress=1.0, then dissolves into star glow
+    let artAlpha = 0;
+    if (sceneState === "ARTWORK_ANIMATION") {
+      artAlpha = THREE.MathUtils.smoothstep(progress, 0.0, 0.14);
+    } else if (sceneState === "STAR_GLOW") {
+      artAlpha = 1.0 - THREE.MathUtils.smoothstep(progress, 0.0, 0.34);
     }
 
-    if (sceneState === "STAR_GLOW" || sceneState === "WHITE_FLASH") {
-      const glowProgress =
-        sceneState === "WHITE_FLASH" ? 1.0 + progress * 0.35 : THREE.MathUtils.clamp(progress, 0, 1);
+    this.artworkGroup.visible = artAlpha > 0.005;
+    if (this.artworkGroup.visible) {
+      const pArt = sceneState === "ARTWORK_ANIMATION" ? progress : 1.0;
+      const expandOut = sceneState === "ARTWORK_ANIMATION"
+        ? THREE.MathUtils.smoothstep(progress, 0.78, 1.0)
+        : 1.0;
 
-      this.artworkMaterial.uniforms.uReveal.value = 1.0;
-      this.artworkMaterial.uniforms.uGlow.value = THREE.MathUtils.smoothstep(glowProgress, 0.0, 1.0);
-      this.revealParticles.visible = false;
+      this.artworkShaderMaterial.uniforms.uProgress.value = pArt;
+      this.artworkShaderMaterial.uniforms.uAlpha.value = artAlpha;
+      this.mistVeilMaterial.uniforms.uProgress.value = pArt;
+      this.mistVeilMaterial.uniforms.uAlpha.value = artAlpha;
+      this.artworkParticleMat.uniforms.uTime.value = this.elapsedTime;
 
-      this.starGroup.visible = true;
+      const bPulse = 0.84 + 0.22 * Math.sin(this.elapsedTime * 4.6);
+      const bGrow = THREE.MathUtils.lerp(0.75, 1.35, Math.min(1, pArt * 1.1));
+      const bScale = this.artworkParticleData.artW * 0.24 * bPulse * bGrow;
+      this.bethlehemFlare.scale.set(bScale, bScale, 1);
+      this.bethlehemFlareMat.opacity = artAlpha * Math.min(1.0, this.config.visuals.animationBrightness) * 0.92;
+
+      const aData = this.artworkParticleData;
+      const aPosAttr = this.artworkParticles.geometry.getAttribute("position");
+      for (let i = 0; i < aData.count; i++) {
+        const kind = aData.seeds[i * 6 + 0];
+        const v1 = aData.seeds[i * 6 + 1];
+        const v2 = aData.seeds[i * 6 + 2];
+        const v3 = aData.seeds[i * 6 + 3];
+        const phase = aData.seeds[i * 6 + 4];
+        const spd = aData.seeds[i * 6 + 5];
+
+        let px;
+        let py;
+        if (kind < 0.5) {
+          // Brisk flowing swirl inside painted Starry Night spirals
+          const ang = phase + this.elapsedTime * spd * 1.9;
+          const r = v3 * (1.0 + expandOut * 0.34);
+          px = v1 + Math.cos(ang) * r;
+          py = v2 + Math.sin(ang) * r * 0.78;
+        } else {
+          // Whole-picture drifting gold dust & mist motes flowing gently across canvas
+          const cycle = (phase / (Math.PI * 2) + this.elapsedTime * spd * 0.45) % 1.0;
+          px = v1 + Math.sin(this.elapsedTime * 2.2 + phase) * v3 + (cycle - 0.5) * 0.08;
+          py = v2 + (cycle - 0.35) * aData.artH * 0.24 + Math.cos(this.elapsedTime * 1.9 + phase) * 0.015;
+        }
+
+        const pz = 0.004 + 0.005 * Math.sin(this.elapsedTime * 3.0 + phase);
+        aPosAttr.setXYZ(i, px, py, pz);
+      }
+      aPosAttr.needsUpdate = true;
+      this.artworkParticleMat.uniforms.uAlpha.value = artAlpha * 0.88;
+    }
+
+    // 5-Pointed Star Transition Layer: warms up smoothly at the tail of ARTWORK_ANIMATION,
+    // then takes over across STAR_GLOW -> WHITE_FLASH
+    let glowProgress = 0;
+    if (sceneState === "ARTWORK_ANIMATION") {
+      glowProgress = THREE.MathUtils.smoothstep(progress, 0.80, 1.0) * 0.22;
+    } else if (sceneState === "STAR_GLOW") {
+      glowProgress = THREE.MathUtils.lerp(0.22, 1.0, THREE.MathUtils.clamp(progress, 0, 1));
+    } else if (sceneState === "WHITE_FLASH") {
+      glowProgress = 1.0 + progress * 0.35;
+    }
+
+    this.starGroup.visible = glowProgress > 0.002;
+    if (this.starGroup.visible) {
       this.starShaderMaterial.uniforms.uIntensity.value = glowProgress;
 
       // 5 Outer Star Tip Flares
@@ -699,46 +857,56 @@ export class StarAnimationRig {
       }
 
       // Perimeter Comet Particles orbiting the 5-pointed star outline
-      const pData = this.perimeterParticleData;
-      const pPosAttr = this.perimeterParticles.geometry.getAttribute("position");
-      const speedBoost = 1.0 + glowProgress * 1.4;
-      for (let i = 0; i < pData.count; i++) {
-        const t0 = pData.seeds[i * 4 + 0];
-        const spd = pData.seeds[i * 4 + 1];
-        const jitter = pData.seeds[i * 4 + 2];
-        const t = t0 + this.elapsedTime * spd * speedBoost;
-        const sample = sampleStarPerimeter(this.starVertices, t);
-        const breathe = jitter + Math.sin(this.elapsedTime * 3.5 + i) * 0.018;
-        pPosAttr.setXYZ(
-          i,
-          sample.x + sample.nx * breathe,
-          sample.y + sample.ny * breathe,
-          0.005 + 0.006 * Math.sin(this.elapsedTime * 2.4 + i)
-        );
+      const perimAlpha = THREE.MathUtils.smoothstep(glowProgress, 0.08, 0.45) * 0.92;
+      this.perimeterParticles.visible = perimAlpha > 0.004;
+      if (this.perimeterParticles.visible) {
+        const pData = this.perimeterParticleData;
+        const pPosAttr = this.perimeterParticles.geometry.getAttribute("position");
+        const edges = this.starEdgeMeta;
+        const edgeCount = edges.length;
+        const speedBoost = 1.0 + glowProgress * 1.4;
+        for (let i = 0; i < pData.count; i++) {
+          const t0 = pData.seeds[i * 4 + 0];
+          const spd = pData.seeds[i * 4 + 1];
+          const jitter = pData.seeds[i * 4 + 2];
+          const scaled = (((t0 + this.elapsedTime * spd * speedBoost) % 1) + 1) % 1 * edgeCount;
+          const idx = Math.floor(scaled);
+          const frac = scaled - idx;
+          const e = edges[idx];
+          const breathe = jitter + Math.sin(this.elapsedTime * 3.5 + i) * 0.018;
+          pPosAttr.setXYZ(
+            i,
+            e.ax + e.dx * frac + e.nx * breathe,
+            e.ay + e.dy * frac + e.ny * breathe,
+            0.005 + 0.006 * Math.sin(this.elapsedTime * 2.4 + i)
+          );
+        }
+        pPosAttr.needsUpdate = true;
+        this.perimeterMaterial.uniforms.uAlpha.value = perimAlpha;
       }
-      pPosAttr.needsUpdate = true;
-      this.perimeterMaterial.uniforms.uAlpha.value =
-        THREE.MathUtils.smoothstep(glowProgress, 0.08, 0.45) * 0.92;
 
-      // Outward Starburst Sparks (kept close to star plane to avoid floating parallax)
-      const bData = this.burstParticleData;
-      const bPosAttr = this.burstParticles.geometry.getAttribute("position");
-      for (let i = 0; i < bData.count; i++) {
-        const ang = bData.seeds[i * 4 + 0] + this.elapsedTime * 0.18;
-        const rPhase = bData.seeds[i * 4 + 1];
-        const spd = bData.seeds[i * 4 + 2];
-        const cycle = (rPhase + this.elapsedTime * spd) % 1.0;
-        const radius = bData.outerR * (0.28 + cycle * 1.35);
-        bPosAttr.setXYZ(
-          i,
-          Math.cos(ang) * radius,
-          Math.sin(ang) * radius,
-          0.006 + cycle * 0.045
-        );
+      // Outward Starburst Sparks (skip CPU buffer updates before burst threshold)
+      const burstAlpha = THREE.MathUtils.smoothstep(glowProgress, 0.35, 0.92) * 0.85;
+      this.burstParticles.visible = burstAlpha > 0.004;
+      if (this.burstParticles.visible) {
+        const bData = this.burstParticleData;
+        const bPosAttr = this.burstParticles.geometry.getAttribute("position");
+        for (let i = 0; i < bData.count; i++) {
+          const ang = bData.seeds[i * 4 + 0] + this.elapsedTime * 0.18;
+          const rPhase = bData.seeds[i * 4 + 1];
+          const spd = bData.seeds[i * 4 + 2];
+          const cycle = (rPhase + this.elapsedTime * spd) % 1.0;
+          const radius = bData.outerR * (0.28 + cycle * 1.35);
+          bPosAttr.setXYZ(
+            i,
+            Math.cos(ang) * radius,
+            Math.sin(ang) * radius,
+            0.006 + cycle * 0.045
+          );
+        }
+        bPosAttr.needsUpdate = true;
+        this.burstMaterial.uniforms.uAlpha.value = burstAlpha;
       }
-      bPosAttr.needsUpdate = true;
-      this.burstMaterial.uniforms.uAlpha.value =
-        THREE.MathUtils.smoothstep(glowProgress, 0.35, 0.92) * 0.85;
     }
   }
 

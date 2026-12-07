@@ -5,11 +5,9 @@ A mobile-first, zero-build static WebAR greeting card experience built with **Va
 When visitors scan the printed QR code on a smartphone, the experience guides them through:
 
 1. **AR Camera Activation** – Premium welcome screen (`"Discover the Magic"`) launching the rear mobile camera.
-2. **White Artwork Alignment** – Recognises the printed black-and-white Nativity illustration inside the physical cotton star.
-3. **Organic Colour Reveal** – Sweeps colour smoothly from top to bottom with shimmering golden paint particles.
-4. **Full Star Illumination** – Ignites the entire five-pointed star silhouette (calibrated to `assets/star-reference.jpg`) with glowing edges, travelling golden particles, tip star flares, radial light rays, and a luminous halo.
-5. **Golden-White Flash** – Expands into a pure white full-screen transition while cleanly stopping the camera and freeing WebGL tracks.
-6. **360° Immersive Panorama** – Smoothly fades from white into an interactive 360-degree Nativity sphere supporting gyroscope phone motion, touch drag, and pinch-to-zoom for as long as visitors wish to explore.
+2. **Painted Artwork AR Animation** – Recognises the hand-painted Nativity illustration inside the physical cotton star (across unlit daylight, warm LED-lit, and evening lighting) and plays an animated golden edge lock, swirling sky starlight trails, a pulsing Bethlehem Star beam, glowing manger warmth, and twinkling particles directly over your painting.
+3. **Five-Pointed Star Transition** – Ignites the entire five-pointed star silhouette with glowing edges, travelling comet particles, tip flares, radial light rays, and a luminous bloom.
+4. **Golden-White Flash & 360° Panorama** – Expands into a pure white full-screen transition while stopping the camera and cleanly fades into the interactive 360-degree Nativity panorama.
 
 ---
 
@@ -27,16 +25,14 @@ When visitors scan the printed QR code on a smartphone, the experience guides th
 ├── README.md
 ├── js/
 │   ├── app.js              # Central state machine & scene sequence controller
-│   ├── ar-controller.js    # MindAR tracking, pose smoothing & camera disposal
-│   ├── star-animation.js   # Organic colour emergence & 5-pointed star glow shaders
+│   ├── ar-controller.js    # Multi-lighting MindAR tracking, pose smoothing & disposal
+│   ├── star-animation.js   # Five-pointed star SDF glow, rays & particle shaders
 │   ├── panorama.js         # Three.js 360° sphere viewer & quaternion gyro controls
 │   └── qr-generator.js     # QRCode.js generator, HTTPS guardrail & PNG export
 └── assets/
-    ├── white-artwork.webp     # Optimized B&W Nativity artwork (211 KB)
-    ├── coloured-artwork.webp  # Optimized coloured Nativity painting (703 KB)
-    ├── panorama-360.webp      # Optimized high-quality 360° Nativity artwork (664 KB)
-    ├── star-reference.jpg     # Physical cotton star reference photo (141 KB)
-    └── targets.mind           # MindAR compiled target (1.04 MB)
+    ├── panorama-360.webp   # Optimized high-quality 360° Nativity artwork (664 KB)
+    ├── star-reference.jpg  # Hand-painted physical cotton star reference photo (282 KB)
+    └── targets.mind        # MindAR multi-lighting target compiled from painted star (2.14 MB)
 ```
 
 ---
@@ -63,30 +59,22 @@ Because all paths are relative (`./`) and total project assets are under **3 MB*
 
 ---
 
-## 1. Placing or Updating Artwork Assets
+## 1. Artwork Assets
 
-All required assets are already placed inside `/assets/` and wired in [`config.js`](config.js):
+All active assets live inside `/assets/` and are configured in [`config.js`](config.js):
 
-- **`assets/white-artwork.png`** – The flat black-and-white Nativity illustration printed on the star (used as the tracking reference and Scene 02 overlay).
-- **`assets/coloured-artwork.png`** – The coloured version of the exact same illustration (used for the Scene 03 reveal).
-- **`assets/panorama-360.png`** – The panoramic image rendered inside the 360-degree sphere in Scene 06 (works with both the current `1672×1200` artwork via seamless equirectangular projection in `js/panorama.js` and any true `2:1` equirectangular replacement).
-- **`assets/star-reference.jpg`** – Reference photograph of the physical cotton star (used to calibrate the bottom-pointing 5-point star offset & scale in `config.js`).
-- **`assets/targets.mind`** – Compiled MindAR target matching `white-artwork.png` (`2225×1593`).
-
-> **Note:** If you swap `white-artwork.png`, you **must** recompile `targets.mind` from the new image so MindAR recognizes it accurately.
+- **`assets/targets.mind`** – Multi-lighting MindAR tracking target compiled from the hand-painted Nativity illustration (Target `0`: unlit room light, Target `1`: warm LEDs on, Target `2`: evening backlit LEDs).
+- **`assets/panorama-360.webp`** – Panoramic artwork rendered inside the 360-degree sphere (`Yaw: 170° / Pitch: 25° / FOV: 110°` default).
+- **`assets/star-reference.jpg`** – Reference photo of the physical hand-painted cotton star.
 
 ---
 
-## 2. Generating or Updating `targets.mind`
-
-The repository currently includes `assets/targets.mind` compiled for `assets/white-artwork.png`. If you ever update `white-artwork.png`:
+## 2. Recompiling `targets.mind` (If Artwork Changes)
 
 1. Open the official **MindAR Image Target Compiler**:
    [https://hiukim.github.io/mind-ar-js-doc/tools/compile/](https://hiukim.github.io/mind-ar-js-doc/tools/compile/)
-2. Upload **`assets/white-artwork.png`** (always use the flat printed artwork, **never** the full-room photo `star-reference.jpg`).
-3. Click **Start** to compile the tracking features.
-4. Click **Download compiled** to download `targets.mind`.
-5. Replace `assets/targets.mind` in this project.
+2. Upload flat cropped photos of the Nativity artwork inside the star (and match `CONFIG.tracking.targetCount` in `config.js` to the number of uploaded targets).
+3. Click **Start** → **Download compiled**, and replace `assets/targets.mind`.
 
 ---
 
@@ -118,17 +106,15 @@ python -c "import http.server, ssl; s = http.server.ThreadingHTTPServer(('0.0.0.
 2. Open the HTTPS URL in **Mobile Safari (iOS)** or **Google Chrome (Android)**.
 3. Tap **Start Experience** and allow **Camera** permission.
 4. Point the rear camera steadily at either:
-   - the physical cotton Christmas star with the printed Nativity artwork, or
-   - `assets/white-artwork.png` displayed clearly on a bright monitor or printed on paper.
+   - the hand-painted physical cotton Christmas star (unlit daylight, warm LEDs on, or evening backlit), or
+   - `assets/star-reference.jpg` displayed clearly on a screen or printed on paper.
 5. Watch the full sequence play automatically:
-   - Scene 02: White artwork locks cleanly (`1.0s`)
-   - Scene 03: Top-to-bottom organic colour reveal with golden particles (`4.0s`)
-   - Scene 04: Entire 5-pointed star silhouette glows with rays, halo & orbiting particles (`4.5s`)
-   - Scene 05: Golden-white flash turns pure white (`~1.75s` total, camera stops cleanly)
-   - Scene 06: Interactive 360° Nativity panorama fades in (drag, pinch-to-zoom, optional iOS motion button)
-   - Scene 07: Auto-redirect countdown (`20s`, resets when you look around) or instant **Continue** button
+   - **Artwork AR Animation (`4.0s`)**: When locked onto the painted Nativity scene, sky swirl waves shimmer across the Starry Night strokes, the Bethlehem Star casts glowing rays downward, warm candlelight breathes over the manger, and twinkling golden particles float across the painting.
+   - **Star Transition (`4.0s`)**: Energy expands outward to illuminate the entire 5-pointed physical cotton star with travelling comet particles, tip flares, and radial light beams.
+   - **White Flash**: A golden-white bloom expands across the screen and stops the camera cleanly.
+   - **360° Panorama**: The interactive 360° Nativity sky panorama fades in (drag, pinch-to-zoom, and gyroscope motion control; stays open indefinitely).
 
-> **Tip:** To verify your star alignment against the physical cotton star, tweak `CONFIG.starOverlay` (`offsetX`, `offsetY`, `scale`, `outerRadius`, `innerRadiusRatio`, `rotationDeg`) in `config.js`.
+> **Tip:** To tune your star alignment against the physical cotton star, adjust `CONFIG.starOverlay` (`offsetX`, `offsetY`, `scale`, `outerRadius`, `innerRadiusRatio`, `rotationDeg`) in `config.js`.
 
 ---
 
@@ -147,20 +133,19 @@ Because this project uses **zero build steps**, you can upload the entire folder
 1. Once deployed, open `https://<your-deployed-domain>/qr.html`.
 2. Enter your **published HTTPS AR URL** (for example `https://christmas-star.netlify.app/`).
    - `qr.html` validates the address and intentionally blocks `localhost`, private LAN IPs, and non-HTTPS links so a printed card never points to an unreachable URL.
-3. Click **Generate QR Code**.
-4. Click **Download QR (PNG)** for a high-resolution `1024×1024` print-ready QR code with white margins, or **Print Christmas Card** to print the card layout directly.
+3. Click **Generate QR & Guide Poster**.
+4. Choose how to print or export the senior-friendly 3-step signage:
+   - **Download Poster w/ Steps (PNG)**: Exports a crisp `1240×1754` A4-proportion poster (`christmas-star-guide-poster.png`) with the QR code and all 3 plain-language visitor steps.
+   - **Download QR Only (PNG)**: Exports just the `1024×1024` print-ready QR code with white margins.
+   - **Print Instruction Poster**: Prints the complete 3-step sign cleanly on A4 / Letter paper to mount beside the Christmas Star.
 
 ---
 
-## 7. Changing the Destination Website URL & Settings
+## 7. Customizing Settings
 
-Open [`config.js`](config.js) in any text editor and update:
-
-```js
-destinationUrl: "https://your-destination-website.com/",
-```
-
-You can also customize:
-- `timings.colourRevealDuration`, `timings.starGlowDuration`, `timings.panoramaAutoRedirectDelay`
+Open [`config.js`](config.js) in any text editor to customize:
+- `timings.artworkAnimationDuration`, `timings.starGlowDuration` (plus flash/fade timings)
+- `artworkOverlay.width`, `aspect`, `offsetZ`
 - `starOverlay.offsetX`, `offsetY`, `scale`, `outerRadius`, `innerRadiusRatio`, `rotationDeg`
 - `visuals.particleIntensity`, `visuals.animationBrightness`
+- `panorama.initialYaw`, `initialPitch`, `initialFov`, `minFov`, `maxFov`

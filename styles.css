@@ -210,11 +210,53 @@ body {
 }
 
 .welcome-subtitle {
-  margin: 0 0 30px;
-  font-size: 1rem;
-  line-height: 1.5;
+  margin: 0 0 16px;
+  font-size: 0.98rem;
+  line-height: 1.45;
   color: var(--white-soft);
   font-weight: 400;
+}
+
+.welcome-steps {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 14px 14px;
+  border-radius: 18px;
+  background: rgba(7, 10, 22, 0.56);
+  border: 1px solid rgba(242, 198, 98, 0.24);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.welcome-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.96rem;
+  line-height: 1.44;
+  color: var(--white-pure);
+}
+
+.welcome-steps strong {
+  color: var(--gold-light);
+}
+
+.welcome-step-num {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1c1304;
+  background: linear-gradient(135deg, #fff3c4 0%, #f1c053 100%);
+  box-shadow: 0 2px 8px rgba(242, 198, 98, 0.3);
+  margin-top: 1px;
 }
 
 .welcome-actions {
@@ -432,6 +474,7 @@ body {
 }
 
 .scan-pill,
+.sequence-status-pill,
 .tracking-lost-hint {
   display: inline-flex;
   align-items: center;
@@ -442,12 +485,22 @@ body {
   background: var(--glass-dark);
   border: 1px solid rgba(242, 198, 98, 0.34);
   color: var(--gold-light);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   line-height: 1.35;
   text-align: center;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+}
+
+.sequence-status-pill {
+  position: fixed;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+  animation: fadeInSoft 0.45s ease;
 }
 
 .pulse-dot {
@@ -601,24 +654,33 @@ body {
 
 .panorama-hint {
   margin: 0;
-  font-size: 0.82rem;
-  letter-spacing: 0.04em;
-  color: var(--white-muted);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  max-width: 440px;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--gold-light);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
   transition: opacity 0.6s ease;
 }
 
 .panorama-hint.is-faded {
-  opacity: 0.25;
+  opacity: 0.72;
 }
 
 /* --------------------------------------------------------------------------
    Admin QR Code Generator Page (qr.html)
    -------------------------------------------------------------------------- */
-.qr-body {
+html:has(body.qr-body),
+body.qr-body {
+  height: auto;
   min-height: 100vh;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+.qr-body {
   background:
     radial-gradient(circle at 50% 10%, rgba(242, 198, 98, 0.14) 0%, transparent 50%),
     linear-gradient(180deg, #0b1021 0%, #070a14 100%);
@@ -628,7 +690,7 @@ body {
 
 .qr-page {
   width: 100%;
-  max-width: 940px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 36px 20px 56px;
 }
@@ -661,9 +723,9 @@ body {
   align-items: start;
 }
 
-@media (min-width: 780px) {
+@media (min-width: 840px) {
   .qr-grid {
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: 0.88fr 1.12fr;
   }
 }
 
@@ -702,6 +764,51 @@ body {
 .qr-input:focus {
   border-color: var(--gold-mid);
   box-shadow: 0 0 0 3px rgba(242, 198, 98, 0.16);
+}
+
+.qr-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.qr-range-val {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gold-mid);
+}
+
+.qr-range-input {
+  width: 100%;
+  accent-color: var(--gold-mid);
+  cursor: pointer;
+}
+
+.qr-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qr-preset-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 198, 98, 0.34);
+  background: rgba(242, 198, 98, 0.08);
+  color: var(--white-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.qr-preset-btn.is-active {
+  background: rgba(242, 198, 98, 0.24);
+  border-color: var(--gold-mid);
+  color: var(--gold-light);
 }
 
 .qr-hint-text {
@@ -753,76 +860,196 @@ body {
   gap: 16px;
 }
 
+.a4-sheet-preview {
+  --a4-margin-mm: 38;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 210 / 297;
+  padding: calc(var(--a4-margin-mm) / 210 * 100%);
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: inline-size;
+}
+
 .printable-card {
   width: 100%;
-  max-width: 340px;
-  padding: 28px 24px 26px;
-  border-radius: 22px;
+  padding: 4.5% 5% 4%;
+  border-radius: 16px;
   background: #fffdf7;
   color: #1f1708;
   text-align: center;
   border: 2px solid #d7a645;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 4px 16px rgba(140, 98, 18, 0.12);
 }
 
 .printable-card-kicker {
-  margin: 0 0 6px;
-  font-size: 0.7rem;
-  letter-spacing: 0.22em;
+  margin: 0 0 4px;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #9b6c16;
+  color: #8f620f;
   font-weight: 700;
 }
 
 .printable-card-title {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  color: #201706;
+  font-size: clamp(0.95rem, 3.6cqi, 1.3rem);
+  color: #171104;
 }
 
 .printable-card-sub {
-  margin: 0 0 18px;
-  font-size: 0.85rem;
-  color: #5b4c2f;
+  margin: 0 auto 10px;
+  max-width: 420px;
+  font-size: clamp(0.72rem, 2.3cqi, 0.88rem);
+  line-height: 1.35;
+  color: #3f331c;
 }
 
 .qr-code-box {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 8px;
   background: #ffffff;
-  border-radius: 14px;
-  border: 1px solid rgba(190, 146, 56, 0.35);
-  min-width: 248px;
-  min-height: 248px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(190, 146, 56, 0.45);
+  width: 56%;
+  max-width: 210px;
+  aspect-ratio: 1 / 1;
 }
 
 .qr-code-box img,
 .qr-code-box canvas {
   display: block;
+  width: 100% !important;
+  height: auto !important;
   max-width: 100%;
-  height: auto;
+}
+
+.printable-qr-caption {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: #332813;
+}
+
+.poster-steps-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid rgba(190, 146, 56, 0.4);
+  text-align: left;
+}
+
+.poster-steps-heading {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(0.82rem, 2.8cqi, 1.05rem);
+  color: #120d03;
+  text-align: center;
+}
+
+.poster-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.poster-steps-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(199, 139, 28, 0.42);
+}
+
+.poster-step-num {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #b97d10;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.poster-step-copy {
+  flex: 1;
+}
+
+.poster-step-title {
+  margin: 0 0 2px;
+  font-size: clamp(0.72rem, 2.4cqi, 0.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0e0901;
+}
+
+.poster-step-text {
+  margin: 0;
+  font-size: clamp(0.64rem, 2.1cqi, 0.8rem);
+  line-height: 1.35;
+  color: #1e1607;
+}
+
+.poster-step-text strong {
+  color: #0b0701;
+}
+
+.poster-tip-box {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(215, 166, 69, 0.16);
+  border: 1px solid rgba(190, 146, 56, 0.42);
+  font-size: clamp(0.6rem, 1.9cqi, 0.75rem);
+  line-height: 1.32;
+  color: #1f1606;
+  text-align: center;
 }
 
 .qr-placeholder-note {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   color: #7c6d4e;
-  max-width: 190px;
-  line-height: 1.4;
+  max-width: 150px;
+  line-height: 1.35;
 }
 
 .printable-card-url {
-  margin: 14px 0 0;
-  font-size: 0.74rem;
-  color: #7b6c4f;
+  margin: 8px 0 0;
+  font-size: clamp(0.55rem, 1.7cqi, 0.68rem);
+  color: #5b4c2f;
   word-break: break-all;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
 @media print {
+  html:has(body.qr-body),
   body.qr-body {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
+    overflow: hidden !important;
   }
   .qr-header,
   .qr-controls-panel,
@@ -830,20 +1057,79 @@ body {
     display: none !important;
   }
   .qr-page,
-  .qr-grid {
+  .qr-grid,
+  .qr-card-preview-wrap {
     display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  .qr-panel {
+    width: 100% !important;
+    height: 100% !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .a4-sheet-preview {
+    width: 210mm !important;
+    height: 297mm !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    padding: calc(var(--a4-margin-mm, 38) * 1mm) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   .printable-card {
-    margin: 18mm auto !important;
+    width: 100% !important;
+    max-width: calc(210mm - var(--a4-margin-mm, 38) * 2mm) !important;
+    padding: 6mm 7mm 5mm !important;
     box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+  .printable-card-title {
+    font-size: 16pt !important;
+  }
+  .printable-card-sub {
+    font-size: 10pt !important;
+    margin-bottom: 3.5mm !important;
+  }
+  .qr-code-box {
+    width: 56mm !important;
+    max-width: none !important;
+    padding: 2.5mm !important;
+  }
+  .poster-steps-heading {
+    font-size: 12pt !important;
+    margin-bottom: 3mm !important;
+  }
+  .poster-steps-list {
+    gap: 2.5mm !important;
+  }
+  .poster-steps-list li {
+    padding: 2.8mm 3.5mm !important;
+  }
+  .poster-step-num {
+    width: 6.5mm !important;
+    height: 6.5mm !important;
+    font-size: 9pt !important;
+  }
+  .poster-step-title {
+    font-size: 10.5pt !important;
+  }
+  .poster-step-text {
+    font-size: 9.2pt !important;
+    line-height: 1.35 !important;
+  }
+  .poster-tip-box {
+    font-size: 8.5pt !important;
+    padding: 2.2mm 3mm !important;
+    margin-top: 3mm !important;
+  }
+  .printable-card-url {
+    font-size: 7.5pt !important;
+    margin-top: 2.5mm !important;
   }
 }
 

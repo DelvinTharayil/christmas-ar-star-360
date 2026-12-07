@@ -7,7 +7,18 @@ function loadImage(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
+    img.decoding = "async";
+    img.onload = async () => {
+      // Pre-decode on worker thread so white-to-360 transition stays stutter-free
+      if (typeof img.decode === "function") {
+        try {
+          await img.decode();
+        } catch (_) {
+          // Safe fallback if decode rejects after load
+        }
+      }
+      resolve(img);
+    };
     img.onerror = () => reject(new Error(`Failed to load panorama image: ${url}`));
     img.src = url;
   });
@@ -35,7 +46,12 @@ function createEquirectangularTexture(img, maxTextureSize, anisotropy = 4) {
     return tex;
   }
 
-  const width = maxTextureSize >= 4096 ? 3072 : 2048;
+  const isConstrainedMobile =
+    Math.min(window.innerWidth || 0, window.innerHeight || 0) <= 900 ||
+    (typeof navigator !== "undefined" &&
+      ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4)));
+  const width = !isConstrainedMobile && maxTextureSize >= 4096 ? 3072 : 2048;
   const height = width / 2;
 
   const canvas = document.createElement("canvas");
@@ -160,6 +176,8 @@ export class PanoramaViewer {
     this.sphereMesh = null;
     this.texture = null;
     this.preloadedImage = null;
+    this._imageWidth = 0;
+    this._imageHeight = 0;
 
     this.rafId = null;
     this.isDisposed = false;
@@ -210,6 +228,8 @@ export class PanoramaViewer {
   async preload() {
     if (!this.preloadedImage) {
       this.preloadedImage = await loadImage(this.config.assets.panorama360);
+      this._imageWidth = this.preloadedImage.width || 0;
+      this._imageHeight = this.preloadedImage.height || 0;
     }
   }
 
@@ -219,6 +239,10 @@ export class PanoramaViewer {
     const width = this.hostEl.clientWidth || window.innerWidth;
     const height = this.hostEl.clientHeight || window.innerHeight;
     const aspect = width / Math.max(1, height);
+    const isConstrainedDevice =
+      typeof navigator !== "undefined" &&
+      ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4));
 
     // Preserve configured default FOV (clamped within minFov..maxFov)
     const adaptedFov = THREE.MathUtils.clamp(
@@ -235,21 +259,23 @@ export class PanoramaViewer {
     this.camera.position.set(0, 0, 0);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isConstrainedDevice,
       powerPreference: "high-performance"
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isConstrainedDevice ? 1.5 : 2));
     this.renderer.setSize(width, height);
     this.hostEl.appendChild(this.renderer.domElement);
 
     const maxTex = this.renderer.capabilities.maxTextureSize || 2048;
-    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 1);
+    const anisotropy = Math.min(isConstrainedDevice ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy() || 1);
     this.texture = createEquirectangularTexture(this.preloadedImage, maxTex, anisotropy);
+    // Free CPU Image handle once uploaded cleanly onto WebGL GPU texture
+    this.preloadedImage = null;
 
-    // Sphere segments balanced for smooth curved projection & crisp mobile frame rates
+    // 48x32 segments keeps sphere smooth while cutting mobile vertex load by ~36%
     // Invert X scale so interior surface faces inward and artwork is never horizontally mirrored
-    const geometry = new THREE.SphereGeometry(500, 60, 40);
+    const geometry = new THREE.SphereGeometry(500, 48, 32);
     geometry.scale(-1, 1, 1);
 
     const material = new THREE.MeshBasicMaterial({
@@ -447,6 +473,7 @@ export class PanoramaViewer {
     const tick = () => {
       if (this.isDisposed) return;
       this.rafId = requestAnimationFrame(tick);
+      if (document.hidden) return;
 
       const now = performance.now();
       const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -553,6 +580,8 @@ export class PanoramaViewer {
   async loadImageSource(imageUrl) {
     const img = await loadImage(imageUrl);
     this.preloadedImage = img;
+    this._imageWidth = img.width || 0;
+    this._imageHeight = img.height || 0;
     if (this.renderer && this.sphereMesh) {
       const maxTex = this.renderer.capabilities.maxTextureSize || 2048;
       const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 1);
@@ -562,6 +591,7 @@ export class PanoramaViewer {
       this.sphereMesh.material.map = nextTex;
       this.sphereMesh.material.needsUpdate = true;
       prevTex?.dispose();
+      this.preloadedImage = null;
     }
     return {
       width: img.width,
@@ -578,8 +608,8 @@ export class PanoramaViewer {
       gyroEnabled: this.gyroEnabled,
       gyroHasReading: this.gyroHasReading,
       gyroPermissionGranted: this.gyroPermissionGranted,
-      imageWidth: this.preloadedImage?.width || 0,
-      imageHeight: this.preloadedImage?.height || 0
+      imageWidth: this._imageWidth || this.preloadedImage?.width || 0,
+      imageHeight: this._imageHeight || this.preloadedImage?.height || 0
     };
   }
 

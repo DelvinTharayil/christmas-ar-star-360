@@ -18,7 +18,8 @@
   />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="preload" as="image" href="./assets/white-artwork.webp" />
+  <link rel="preload" as="fetch" crossorigin href="./assets/targets.mind" />
+  <link rel="preload" as="image" href="./assets/panorama-360.webp" />
   <link rel="stylesheet" href="./styles.css" />
 
   <!-- Import map required by MindAR ES module integration with Three.js 0.160.0 -->
@@ -66,9 +67,24 @@
         </svg>
       </div>
 
-      <p class="eyebrow-label">Interactive Nativity Experience</p>
+      <p class="eyebrow-label">Interactive 360° Nativity Star</p>
       <h1 class="welcome-title">Discover the Magic</h1>
-      <p class="welcome-subtitle">Point your camera at the Christmas Star</p>
+      <p class="welcome-subtitle">Follow these 3 simple steps:</p>
+
+      <ol class="welcome-steps" aria-label="How to use this experience">
+        <li>
+          <span class="welcome-step-num">1</span>
+          <span>Tap the gold button below, then tap <strong>Allow</strong> for Camera.</span>
+        </li>
+        <li>
+          <span class="welcome-step-num">2</span>
+          <span>Point your phone at the <strong>painted picture inside the star</strong>.</span>
+        </li>
+        <li>
+          <span class="welcome-step-num">3</span>
+          <span><strong>Hold steady for 6 seconds</strong> — it flows, glows, and opens the 360° view automatically!</span>
+        </li>
+      </ol>
 
       <div class="welcome-actions">
         <button id="start-btn" class="primary-gold-btn" type="button">
@@ -76,7 +92,7 @@
           <span id="start-btn-label">Start Experience</span>
         </button>
         <p id="loading-status" class="loading-status is-hidden" role="status" aria-live="polite">
-          Preparing starlight experience…
+          Opening camera, please wait…
         </p>
       </div>
 
@@ -104,13 +120,19 @@
     </div>
     <div class="scan-pill">
       <span class="pulse-dot" aria-hidden="true"></span>
-      <span id="scan-instruction-text">Point your camera at the Nativity scene inside the star</span>
+      <span id="scan-instruction-text">Fit the painted picture inside the corners &amp; hold steady</span>
     </div>
+  </div>
+
+  <!-- Live progress guidance during pre-star & star transitions so visitors don't put phone down early -->
+  <div id="sequence-status-pill" class="sequence-status-pill is-hidden" role="status" aria-live="polite">
+    <span class="pulse-dot" aria-hidden="true"></span>
+    <span id="sequence-status-text">Hold steady — painting coming to life…</span>
   </div>
 
   <!-- Gentle tracking-lost prompt if user moves away mid-animation -->
   <div id="tracking-lost-hint" class="tracking-lost-hint is-hidden" role="status" aria-live="polite">
-    Keep the Christmas Star gently in view
+    Keep the painted Christmas Star in view &amp; hold steady
   </div>
 
   <!-- SCENE 05: Full-screen Golden-White Flash Transition Layer -->
@@ -128,13 +150,13 @@
 
     <!-- Optional iOS Motion / Gyroscope Permission Pill -->
     <button id="gyro-btn" class="gyro-pill is-hidden" type="button">
-      Enable 360° Motion
+      Tap Here: Enable 360° Phone Motion
     </button>
 
     <!-- Minimal Bottom Hint (stays open indefinitely for 360° exploration) -->
     <div id="panorama-hud" class="panorama-hud is-hidden">
       <p id="panorama-hint" class="panorama-hint">
-        Move your phone or drag to look around · Pinch to zoom
+        You're inside the 360° Star! Turn your phone slowly or slide your finger to look around.
       </p>
     </div>
   </section>

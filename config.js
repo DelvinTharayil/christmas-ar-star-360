@@ -8,13 +8,11 @@
 export const CONFIG = {
   /**
    * Asset paths relative to index.html.
-   * Compressed to mobile-friendly WebP for fast GitHub Pages loading over cellular data.
-   * targets.mind is compiled from the 2225x1593 white Nativity illustration.
+   * targets.mind is compiled from the hand-painted Nativity star artwork
+   * across unlit daylight, warm LED-lit, and evening backlit conditions.
    */
   assets: {
     targetMind: "./assets/targets.mind",
-    whiteArtwork: "./assets/white-artwork.webp",
-    colouredArtwork: "./assets/coloured-artwork.webp",
     panorama360: "./assets/panorama-360.webp",
     starReference: "./assets/star-reference.jpg"
   },
@@ -23,23 +21,30 @@ export const CONFIG = {
    * Scene timing durations (in seconds).
    */
   timings: {
-    // Scene 02: Hold natural white artwork once target is recognised
-    whiteHoldDuration: 1.0,
+    // Scene 02: Live flowing light currents & swirling sky sparkles over the scanned painting (2s)
+    artworkAnimationDuration: 2.0,
 
-    // Scene 03: Organic random emerging colour fade
-    colourRevealDuration: 4.5,
+    // Scene 03: Entire five-pointed star golden glow & crescendo into transition
+    starGlowDuration: 4.0,
 
-    // Scene 04: Entire five-pointed star golden glow & crescendo
-    starGlowDuration: 4.5,
-
-    // Scene 05: Rapid golden-white expansion to cover the viewport
+    // Scene 04: Rapid golden-white expansion to cover the viewport
     whiteFlashRampDuration: 0.75,
 
-    // Scene 05: Pure white hold while stopping AR camera & mounting 360 scene
+    // Scene 04: Pure white hold while stopping AR camera & mounting 360 scene
     whiteFlashHoldDuration: 1.0,
 
-    // Scene 06: Smooth fade from pure white into the 360 panorama
+    // Scene 05: Smooth fade from pure white into the 360 panorama
     panoramaFadeInDuration: 1.4
+  },
+
+  /**
+   * Pre-transition AR animation bounds over the scanned Nativity artwork
+   * (MindAR anchor units: artwork width = 1.0, height = ~0.725).
+   */
+  artworkOverlay: {
+    width: 1.0,
+    aspect: 0.725,
+    offsetZ: 0.003
   },
 
   /**
@@ -70,13 +75,6 @@ export const CONFIG = {
    * Visual quality & intensity controls.
    */
   visuals: {
-    // MindAR normalized artwork dimensions (1593 / 2225 = 0.715955)
-    artworkWidth: 1.0,
-    artworkAspect: 1593 / 2225,
-
-    // Soft outer border feathering (0.0 - 0.12) to hide rectangular paper edges
-    artworkEdgeFeather: 0.05,
-
     // Multiplier for particle count & visibility (e.g. 0.5 = subtle, 1.0 = balanced, 1.5 = rich)
     particleIntensity: 1.0,
 
@@ -89,6 +87,8 @@ export const CONFIG = {
    * Lower filterMinCF & filterBeta strongly suppress handheld jitter.
    */
   tracking: {
+    // Number of lighting-variation targets compiled inside targets.mind (0=unlit, 1=LED, 2=evening LED)
+    targetCount: 3,
     filterMinCF: 0.0001,
     filterBeta: 0.001,
     warmupTolerance: 4,

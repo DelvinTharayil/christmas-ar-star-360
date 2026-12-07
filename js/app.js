@@ -6,8 +6,7 @@ const STATES = {
   WELCOME: "WELCOME",
   REQUESTING_CAMERA: "REQUESTING_CAMERA",
   SCANNING: "SCANNING",
-  WHITE_HOLD: "WHITE_HOLD",
-  COLOUR_REVEAL: "COLOUR_REVEAL",
+  ARTWORK_ANIMATION: "ARTWORK_ANIMATION",
   STAR_GLOW: "STAR_GLOW",
   WHITE_FLASH: "WHITE_FLASH",
   PANORAMA: "PANORAMA"
@@ -27,6 +26,8 @@ class ChristmasStarApp {
 
       arContainer: document.getElementById("ar-container"),
       scanningOverlay: document.getElementById("scanning-overlay"),
+      sequenceStatusPill: document.getElementById("sequence-status-pill"),
+      sequenceStatusText: document.getElementById("sequence-status-text"),
       trackingLostHint: document.getElementById("tracking-lost-hint"),
 
       flashOverlay: document.getElementById("flash-overlay"),
@@ -61,8 +62,7 @@ class ChristmasStarApp {
       { onInteract: () => this._handlePanoramaInteraction() }
     );
 
-    // Preload textures silently while visitor views welcome screen
-    this.arController.preloadTextures().catch(() => {});
+    // Preload 360 panorama silently while visitor views welcome screen
     this.panoramaViewer.preload().catch(() => {});
 
     this.dom.startBtn.addEventListener("click", () => this._startARExperience());
@@ -122,12 +122,16 @@ class ChristmasStarApp {
     this.dom.trackingLostHint.classList.add("is-hidden");
 
     if (this.state === STATES.SCANNING) {
-      this.state = STATES.WHITE_HOLD;
+      this.state = STATES.ARTWORK_ANIMATION;
       this.sceneElapsed = 0;
       this.dom.scanningOverlay.classList.add("is-fading");
+      this.dom.sequenceStatusText.textContent = "Hold steady — painting coming to life…";
       setTimeout(() => {
         if (this.state !== STATES.SCANNING) {
           this.dom.scanningOverlay.classList.add("is-hidden");
+        }
+        if (this.state === STATES.ARTWORK_ANIMATION || this.state === STATES.STAR_GLOW) {
+          this.dom.sequenceStatusPill.classList.remove("is-hidden");
         }
       }, 600);
     }
@@ -158,6 +162,7 @@ class ChristmasStarApp {
     const shouldAdvance = tracking.isTargetVisible || inGraceWindow || isNearStarClimax;
 
     if (!shouldAdvance) {
+      this.dom.sequenceStatusPill.classList.add("is-hidden");
       this.dom.trackingLostHint.classList.remove("is-hidden");
       return {
         sceneState: this.state,
@@ -168,17 +173,16 @@ class ChristmasStarApp {
     }
 
     this.dom.trackingLostHint.classList.add("is-hidden");
+    if (this.dom.scanningOverlay.classList.contains("is-hidden")) {
+      this.dom.sequenceStatusPill.classList.remove("is-hidden");
+    }
     this.sceneElapsed += dt;
 
-    if (this.state === STATES.WHITE_HOLD) {
-      if (this.sceneElapsed >= CONFIG.timings.whiteHoldDuration) {
-        this.state = STATES.COLOUR_REVEAL;
-        this.sceneElapsed = 0;
-      }
-    } else if (this.state === STATES.COLOUR_REVEAL) {
-      if (this.sceneElapsed >= CONFIG.timings.colourRevealDuration) {
+    if (this.state === STATES.ARTWORK_ANIMATION) {
+      if (this.sceneElapsed >= CONFIG.timings.artworkAnimationDuration) {
         this.state = STATES.STAR_GLOW;
         this.sceneElapsed = 0;
+        this.dom.sequenceStatusText.textContent = "Keep holding steady — opening 360° view…";
       }
     } else if (this.state === STATES.STAR_GLOW) {
       if (this.sceneElapsed >= CONFIG.timings.starGlowDuration) {
@@ -195,16 +199,13 @@ class ChristmasStarApp {
   }
 
   _getCurrentSceneProgress() {
-    switch (this.state) {
-      case STATES.WHITE_HOLD:
-        return Math.min(1, this.sceneElapsed / Math.max(0.01, CONFIG.timings.whiteHoldDuration));
-      case STATES.COLOUR_REVEAL:
-        return Math.min(1, this.sceneElapsed / Math.max(0.01, CONFIG.timings.colourRevealDuration));
-      case STATES.STAR_GLOW:
-        return Math.min(1, this.sceneElapsed / Math.max(0.01, CONFIG.timings.starGlowDuration));
-      default:
-        return 1;
+    if (this.state === STATES.ARTWORK_ANIMATION) {
+      return Math.min(1, this.sceneElapsed / Math.max(0.01, CONFIG.timings.artworkAnimationDuration));
     }
+    if (this.state === STATES.STAR_GLOW) {
+      return Math.min(1, this.sceneElapsed / Math.max(0.01, CONFIG.timings.starGlowDuration));
+    }
+    return 1;
   }
 
   /**
@@ -214,6 +215,7 @@ class ChristmasStarApp {
     if (this._flashCommitted) return;
     this._flashCommitted = true;
     this.state = STATES.WHITE_FLASH;
+    this.dom.sequenceStatusPill.classList.add("is-hidden");
     this.dom.trackingLostHint.classList.add("is-hidden");
 
     const rampMs = CONFIG.timings.whiteFlashRampDuration * 1000;

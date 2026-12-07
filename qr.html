@@ -1,19 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#070a14" />
   <title>Christmas Star – Printable QR Code Generator</title>
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,58 24,40 5,38 19,25 15,6 32,16 49,6 45,25 59,38 40,40' fill='%23f2c662'/%3E%3C/svg%3E"
-  />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,58 24,40 5,38 19,25 15,6 32,16 49,6 45,25 59,38 40,40' fill='%23f2c662'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <!-- QRCode.js via CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
+
 <body class="qr-body">
   <main class="qr-page">
     <header class="qr-header">
@@ -30,14 +29,8 @@
         <form id="qr-form" novalidate>
           <div class="qr-field">
             <label for="ar-url-input">Published HTTPS WebAR URL</label>
-            <input
-              id="ar-url-input"
-              class="qr-input"
-              type="url"
-              placeholder="https://yourusername.github.io/christmas-star/"
-              autocomplete="url"
-              required
-            />
+            <input id="ar-url-input" class="qr-input" type="url"
+              placeholder="https://yourusername.github.io/christmas-star/" autocomplete="url" required />
             <p class="qr-hint-text">
               Must be a public <strong>https://</strong> address (never localhost), because mobile
               browsers require HTTPS for camera access.
@@ -45,25 +38,32 @@
           </div>
 
           <div class="qr-field">
-            <label for="card-title-input">Card Headline (for Print Preview)</label>
-            <input
-              id="card-title-input"
-              class="qr-input"
-              type="text"
-              value="Discover the Magic"
-              maxlength="48"
-            />
+            <label for="card-title-input">Poster Headline (for Print Preview)</label>
+            <input id="card-title-input" class="qr-input" type="text" value="Christmas Star 360° Experience"
+              maxlength="48" />
           </div>
 
           <div class="qr-field">
-            <label for="card-subtitle-input">Card Instruction</label>
-            <input
-              id="card-subtitle-input"
-              class="qr-input"
-              type="text"
-              value="Scan &amp; point your camera at the Christmas Star"
-              maxlength="80"
-            />
+            <label for="card-subtitle-input">Intro Subtitle</label>
+            <input id="card-subtitle-input" class="qr-input" type="text"
+              value="See the Nativity painting come alive."
+              maxlength="120" />
+          </div>
+
+          <div class="qr-field">
+            <div class="qr-range-head">
+              <label for="a4-margin-input" style="margin-bottom: 0;">A4 Print Margin (Outer White Space)</label>
+              <span id="a4-margin-value" class="qr-range-val">38 mm (Box: 134 mm)</span>
+            </div>
+            <input id="a4-margin-input" class="qr-range-input" type="range" min="15" max="55" step="1" value="38" />
+            <div class="qr-preset-row">
+              <button type="button" class="qr-preset-btn" data-margin="20">20 mm (Large)</button>
+              <button type="button" class="qr-preset-btn is-active" data-margin="38">38 mm (Recommended)</button>
+              <button type="button" class="qr-preset-btn" data-margin="48">48 mm (Compact)</button>
+            </div>
+            <p class="qr-hint-text">
+              Standard A4 is <strong>210 × 297 mm</strong>. A <strong>35–42 mm</strong> margin keeps the QR box comfortably smaller and centered in the middle of the page.
+            </p>
           </div>
 
           <p id="qr-status" class="qr-status is-hidden" role="status" aria-live="polite"></p>
@@ -71,40 +71,85 @@
           <div class="qr-btn-row">
             <button id="generate-qr-btn" class="primary-gold-btn" type="submit">
               <span class="btn-shimmer" aria-hidden="true"></span>
-              <span>Generate QR Code</span>
+              <span>Generate QR &amp; Guide Poster</span>
             </button>
           </div>
 
           <div class="qr-btn-row" style="margin-top: 12px;">
+            <button id="download-poster-btn" class="secondary-gold-btn" type="button" disabled>
+              Download Poster w/ Steps (PNG)
+            </button>
             <button id="download-qr-btn" class="secondary-gold-btn" type="button" disabled>
-              Download QR (PNG)
+              Download QR Only (PNG)
             </button>
             <button id="print-card-btn" class="secondary-gold-btn" type="button" disabled>
-              Print Christmas Card
+              Print Instruction Poster
             </button>
           </div>
         </form>
       </section>
 
       <section class="qr-panel qr-card-preview-wrap" aria-label="Printable Card Preview">
-        <article id="printable-card" class="printable-card">
-          <p class="printable-card-kicker">Christmas Star Experience</p>
-          <h2 id="preview-title" class="printable-card-title">Discover the Magic</h2>
+        <div id="a4-sheet-preview" class="a4-sheet-preview" style="--a4-margin-mm: 38;">
+          <article id="printable-card" class="printable-card printable-poster">
+          <!-- <p class="printable-card-kicker">Self-Guided Artwork Experience</p> -->
+          <h2 id="preview-title" class="printable-card-title">Christmas Star 360° Experience</h2>
           <p id="preview-subtitle" class="printable-card-sub">
-            Scan &amp; point your camera at the Christmas Star
+            See the Nativity painting come alive.
           </p>
 
           <div id="qr-code-box" class="qr-code-box">
             <span class="qr-placeholder-note">
-              Enter your published HTTPS URL and tap <strong>Generate QR Code</strong>.
+              Enter your published HTTPS URL and tap <strong>Generate QR &amp; Guide Poster</strong>.
             </span>
+          </div>
+          <!-- <p class="printable-qr-caption">
+            Point your normal <strong>Phone Camera</strong> here &amp; tap the link that appears
+          </p> -->
+
+          <div class="poster-steps-wrap">
+            <h3 class="poster-steps-heading">3 Simple Steps to See the 360° Art</h3>
+            <ol class="poster-steps-list">
+              <li>
+                <span class="poster-step-num">1</span>
+                <div class="poster-step-copy">
+                  <div class="poster-step-title">Scan QR With Camera</div>
+                  <p class="poster-step-text">Open your <strong>Phone Camera</strong>, point at the code above, and
+                    <strong>tap the link</strong> that pops up.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="poster-step-num">2</span>
+                <div class="poster-step-copy">
+                  <div class="poster-step-title">Tap Start &amp; Allow</div>
+                  <p class="poster-step-text">Tap the gold <strong>Start Experience</strong> button, then tap
+                    <strong>Allow</strong> for Camera.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="poster-step-num">3</span>
+                <div class="poster-step-copy">
+                  <div class="poster-step-title">Aim at the Painting &amp; Hold Still</div>
+                  <p class="poster-step-text">Take <strong>1 step back</strong> so the <strong>whole painted
+                      scene</strong> fits on screen. Keep holding for ~6 seconds as it comes alive, glows white, and opens
+                    the <strong>360° view</strong>.</p>
+                </div>
+              </li>
+            </ol>
+            <p class="poster-tip-box">
+              <strong>Need Help?</strong> Make sure mobile data or Wi-Fi is ON, and avoid standing too close to the
+              star.
+            </p>
           </div>
 
           <p id="preview-url" class="printable-card-url"></p>
-        </article>
+          </article>
+        </div>
 
         <p class="qr-hint-text qr-print-hide" style="text-align: center;">
-          Downloaded PNG includes a clean white print margin for reliable smartphone scanning.
+          Preview above shows your card centered on an <strong>A4 sheet (210 × 297 mm)</strong>. Print directly or download the centered A4 PNG.
         </p>
       </section>
     </div>
@@ -112,4 +157,5 @@
 
   <script type="module" src="./js/qr-generator.js"></script>
 </body>
+
 </html>

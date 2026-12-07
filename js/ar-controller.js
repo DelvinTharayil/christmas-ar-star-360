@@ -2,23 +2,6 @@ import * as THREE from "three";
 import { MindARThree } from "mindar-image-three";
 import { StarAnimationRig } from "./star-animation.js";
 
-function loadTexture(loader, url) {
-  return new Promise((resolve, reject) => {
-    loader.load(
-      url,
-      (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        texture.generateMipmaps = true;
-        resolve(texture);
-      },
-      undefined,
-      (err) => reject(new Error(`Failed to load texture ${url}: ${err?.message || err}`))
-    );
-  });
-}
-
 /**
  * Formats friendly mobile browser error explanations when camera startup fails.
  */
@@ -69,12 +52,10 @@ export class ARController {
     this.callbacks = callbacks;
 
     this.mindarThree = null;
-    this.anchor = null;
+    this.anchors = [];
+    this.activeAnchor = null;
     this.stableRoot = null;
     this.starRig = null;
-
-    this.whiteTexture = null;
-    this.colourTexture = null;
 
     this.isTargetVisible = false;
     this.lastSeenTimeMs = 0;
@@ -92,20 +73,7 @@ export class ARController {
     this._smoothScale = new THREE.Vector3(1, 1, 1);
   }
 
-  async preloadTextures() {
-    if (this.whiteTexture && this.colourTexture) return;
-    const loader = new THREE.TextureLoader();
-    const [whiteTex, colourTex] = await Promise.all([
-      loadTexture(loader, this.config.assets.whiteArtwork),
-      loadTexture(loader, this.config.assets.colouredArtwork)
-    ]);
-    this.whiteTexture = whiteTex;
-    this.colourTexture = colourTex;
-  }
-
   async start() {
-    await this.preloadTextures();
-
     // Ensure container has non-zero layout dimensions for MindAR sizing while staying behind welcome screen
     this.containerEl.classList.remove("is-hidden");
 
@@ -124,10 +92,7 @@ export class ARController {
 
     const { renderer, scene, camera } = this.mindarThree;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-    // Tracking probe anchor managed by MindAR
-    this.anchor = this.mindarThree.addAnchor(0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
     // Independent stable visual group so brief tracking drops don't flicker or restart
     this.stableRoot = new THREE.Group();
@@ -135,47 +100,60 @@ export class ARController {
     this.stableRoot.visible = false;
     scene.add(this.stableRoot);
 
-    this.starRig = new StarAnimationRig(
-      this.config,
-      this.whiteTexture,
-      this.colourTexture
-    );
+    this.starRig = new StarAnimationRig(this.config);
     this.stableRoot.add(this.starRig.root);
 
-    this.anchor.onTargetFound = () => {
-      this.isTargetVisible = true;
-      this.lastSeenTimeMs = performance.now();
-      this.callbacks.onTargetFound?.();
-    };
+    // Register anchors for all compiled lighting variations (unlit, LED-lit, evening LED)
+    const targetCount = Math.max(1, this.config.tracking.targetCount || 1);
+    this.anchors = [];
 
-    this.anchor.onTargetLost = () => {
-      this.isTargetVisible = false;
-      this.callbacks.onTargetLost?.();
-    };
+    for (let idx = 0; idx < targetCount; idx++) {
+      const anchor = this.mindarThree.addAnchor(idx);
+      this.anchors.push(anchor);
 
-    this.anchor.onTargetUpdate = () => {
-      if (this.anchor.visible && !this._lockPoseForFlash) {
-        this.anchor.group.matrix.decompose(
-          this._targetPos,
-          this._targetQuat,
-          this._targetScale
-        );
-
-        if (!this.hasSavedPose) {
-          this._smoothPos.copy(this._targetPos);
-          this._smoothQuat.copy(this._targetQuat);
-          this._smoothScale.copy(this._targetScale);
-          this.stableRoot.matrix.compose(
-            this._smoothPos,
-            this._smoothQuat,
-            this._smoothScale
-          );
-          this.stableRoot.matrixWorldNeedsUpdate = true;
-        }
-        this.hasSavedPose = true;
+      anchor.onTargetFound = () => {
+        this.activeAnchor = anchor;
+        this.isTargetVisible = true;
         this.lastSeenTimeMs = performance.now();
-      }
-    };
+        this.callbacks.onTargetFound?.();
+      };
+
+      anchor.onTargetLost = () => {
+        const anyVisible = this.anchors.some((a) => a.visible);
+        if (!anyVisible) {
+          this.isTargetVisible = false;
+          this.activeAnchor = null;
+          this.callbacks.onTargetLost?.();
+        } else {
+          this.activeAnchor = this.anchors.find((a) => a.visible) || null;
+        }
+      };
+
+      anchor.onTargetUpdate = () => {
+        if (anchor.visible && !this._lockPoseForFlash) {
+          this.activeAnchor = anchor;
+          anchor.group.matrix.decompose(
+            this._targetPos,
+            this._targetQuat,
+            this._targetScale
+          );
+
+          if (!this.hasSavedPose) {
+            this._smoothPos.copy(this._targetPos);
+            this._smoothQuat.copy(this._targetQuat);
+            this._smoothScale.copy(this._targetScale);
+            this.stableRoot.matrix.compose(
+              this._smoothPos,
+              this._smoothQuat,
+              this._smoothScale
+            );
+            this.stableRoot.matrixWorldNeedsUpdate = true;
+          }
+          this.hasSavedPose = true;
+          this.lastSeenTimeMs = performance.now();
+        }
+      };
+    }
 
     await this.mindarThree.start();
 
@@ -190,14 +168,14 @@ export class ARController {
     this._lastFrameTime = performance.now();
 
     renderer.setAnimationLoop(() => {
-      if (this.isDisposed) return;
+      if (this.isDisposed || document.hidden) return;
 
       const now = performance.now();
       const dt = Math.min((now - this._lastFrameTime) / 1000, 0.05);
       this._lastFrameTime = now;
 
       // Apply pose low-pass damping with micro-jitter suppression every frame
-      if (this.hasSavedPose && this.anchor.visible && !this._lockPoseForFlash) {
+      if (this.hasSavedPose && this.activeAnchor?.visible && !this._lockPoseForFlash) {
         const posDiff = this._smoothPos.distanceTo(this._targetPos);
         const angleDiff = this._smoothQuat.angleTo(this._targetQuat);
         const refScale = Math.max(this._targetScale.x, 0.001);
@@ -292,15 +270,8 @@ export class ARController {
       this.starRig = null;
     }
 
-    if (this.whiteTexture) {
-      this.whiteTexture.dispose();
-      this.whiteTexture = null;
-    }
-    if (this.colourTexture) {
-      this.colourTexture.dispose();
-      this.colourTexture = null;
-    }
-
+    this.anchors = [];
+    this.activeAnchor = null;
     this.containerEl.innerHTML = "";
     this.containerEl.classList.add("is-hidden");
     this.mindarThree = null;
